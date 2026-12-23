@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Searcharr</title>
+  <g fill="#7ad7be">
+    <path d="M51.16 20A25.5 25.5 0 1 1 42.6 6.7L46 2Q47 0.6 47.4 2.4L50 16.4Q50.3 18 48.7 17.9L34.6 17Q33 16.9 34 15.6L37.6 12.3A18 18 0 1 0 43.3 20Z"/>
+    <path d="M43 43 58.5 58.5" stroke="#7ad7be" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <path fill="#ffd786" d="M20 19Q20 16 22.7 17.5L35.5 24.9Q38.2 26.5 35.5 28.1L22.7 35.5Q20 37 20 34Z"/>
+</svg>

@@ -1,0 +1,48 @@
+name: searcharr
+services:
+  searcharr:
+    build: ../..
+    restart: unless-stopped
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/searcharr", "--healthcheck"]
+      timeout: 3s
+      interval: 10s
+      start_period: 30s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://searcharr:${POSTGRES_PASSWORD:?use a URL-safe DB password}@db/searcharr?sslmode=disable
+      AUTH_USERNAME: ${AUTH_USERNAME:-admin}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?set AUTH_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TZ: ${TZ:-Europe/Berlin}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      MAX_LOG_ENTRIES: ${MAX_LOG_ENTRIES:-10000}
+      HISTORY_RETENTION_DAYS: ${HISTORY_RETENTION_DAYS:-365}
+    read_only: true
+    stop_grace_period: 11m
+    ports:
+      - "127.0.0.1:8000:8000"
+  db:
+    restart: unless-stopped
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: searcharr
+      POSTGRES_DB: searcharr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "searcharr"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  data:

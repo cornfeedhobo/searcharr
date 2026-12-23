@@ -1,0 +1,50 @@
+name: Restore immutable run artifact
+description: Verify the original run's artifact digest before unpacking.
+inputs:
+  name:
+    description: candidate or state
+    required: true
+  allow-first-upload:
+    description: Allow a retry before the original upload succeeded
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NAME: ${{ inputs.name }}
+        FIRST_UPLOAD: ${{ inputs.allow-first-upload }}
+      run: |
+        set -euo pipefail
+        api="repos/$GITHUB_REPOSITORY/actions"
+        run="$api/runs/$GITHUB_RUN_ID"
+        artifacts=$(gh api "$run/artifacts?name=$NAME")
+        if [[ "$FIRST_UPLOAD" == true ]] && jq -e '.total_count == 0' <<< "$artifacts" >/dev/null; then
+          # A failed gate may have prevented the first upload. Never rebuild after a writer ran.
+          writers=$(gh api --paginate "$run/jobs?filter=all&per_page=100" \
+            | jq -er --argjson attempt "$GITHUB_RUN_ATTEMPT" -s '
+                [.[].jobs[] | select(.name == "registry" and .run_attempt < $attempt and .conclusion != "skipped")] | length')
+          if [[ "$writers" == 0 ]]; then exit 0; fi
+          echo "Missing original $NAME after publication started" >&2
+          exit 1
+        fi
+        metadata=$(jq -er --arg n "$NAME" '[.artifacts[] | select(.name==$n and (.expired|not))] | select(length==1) | .[0] | [.id,.digest] | @tsv' <<< "$artifacts")
+        read -r id digest <<< "$metadata"
+        [[ "$id" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+        zip="$RUNNER_TEMP/$NAME.zip"
+        gh api "$api/artifacts/$id/zip" > "$zip"
+        echo "${digest#sha256:}  $zip" | sha256sum -c -
+        mkdir -p dist
+        case "$NAME" in
+          candidate)
+            echo "ARTIFACT_ID=$id" >> "$GITHUB_ENV"
+            echo "ARTIFACT_DIGEST=$digest" >> "$GITHUB_ENV"
+            unzip -p "$zip" candidate.tar | tar -xf - -C dist
+            ;;
+          state)
+            unzip -p "$zip" release-state.json > "$RELEASE_STATE"
+            echo "STATE_RESTORED=true" >> "$GITHUB_ENV"
+            ;;
+          *) exit 1 ;;
+        esac

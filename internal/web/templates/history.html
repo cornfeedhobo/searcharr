@@ -1,0 +1,12 @@
+{{define "filters"}}<details id="filters"><summary>Filters · {{.count}} matches</summary><form class="fields">
+<label>Instance ID<input name="instance_id" type="number" min="1" value="{{.instance}}"></label>
+{{if or (eq .view "items") (eq .view "checked-search")}}<label>Title or instance<input name="q" value="{{.query}}"></label>{{end}}
+{{if eq .view "history"}}<input type="hidden" name="runs" value="true">{{end}}
+{{if or (eq .view "items") (eq .view "history")}}<label>Job<select name="skill"><option value="">All</option><option>search_missing</option><option>search_upgrades</option></select></label>{{end}}
+{{if or (eq .view "items") (eq .view "searched")}}<label>Type<select name="item_type"><option value="">All</option><option>movie</option><option>episode</option><option>season</option><option>series</option></select></label>{{end}}
+{{if eq .view "activity"}}<label>Level<select name="level"><option value="">All</option><option>error</option><option>warn</option><option>info</option><option>debug</option></select></label><label><input type="checkbox" name="debug" value="true" {{if .debug}}checked{{end}}> Include debug</label>{{end}}
+{{if eq .view "checked-search"}}<label>Mode<select name="mode"><option value="">All</option><option>dry_run</option><option>active</option></select></label><label>Outcome<input name="outcome"></label><label><input name="only_differences" value="true" type="checkbox"> Differences only</label><label><input name="current_round" value="true" type="checkbox"> Current round and active</label>{{end}}
+<button>Apply filters</button></form></details>{{end}}
+{{define "pager"}}<div class="row">{{if .prev}}<a href="{{.prev}}">Previous</a>{{end}}{{if .next}}<a href="{{.next}}">Next</a>{{end}}</div>{{end}}
+{{template "head"}}<h1>History</h1><div class="row"><a href="/history">Titles</a><a href="/history?runs=true">Runs</a><button data-clear="/api/history">Clear finished history</button></div>{{template "filters" .}}
+{{range .items}}<article><small>{{.instance_name}} · {{.skill}}</small>{{if .title}}<h2>{{.title}}</h2><p>{{.item_type}} · {{.command_status}} {{if .command_id}}#{{.command_id}}{{end}}</p>{{else}}<p>Wanted {{.wanted_count}} · Triggered {{.triggered_count}} · Verified {{.verified_count}}</p>{{end}}<time>{{.started_at}}</time> · {{.status}} {{with .error_message}}{{.}}{{end}}</article>{{else}}<p>No searches yet.</p>{{end}}{{template "pager" .}}{{template "foot"}}

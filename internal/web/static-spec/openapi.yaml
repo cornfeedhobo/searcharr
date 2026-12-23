@@ -1,0 +1,1567 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Searcharr",
+    "version": "1.0.0",
+    "description": "Use same-origin requests for writes. Management responses use no-store. The browser binary supports ETag revalidation. Authentication uses cookies. Do not retry uncertain writes automatically."
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Dashboard",
+        "responses": {
+          "200": {
+            "description": "Dashboard",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/login": {
+      "get": {
+        "summary": "Sign in",
+        "parameters": [
+          {"$ref": "#/components/parameters/next"}
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Sign in",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "post": {
+        "summary": "Sign in and redirect to a local page",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {"$ref": "#/components/schemas/Login"}
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "description": "Sign in and redirect to a local page",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Login throttled",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds"
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/instances": {
+      "get": {
+        "summary": "Connections",
+        "responses": {
+          "200": {
+            "description": "Connections",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/instances/new": {
+      "get": {
+        "summary": "Add a library",
+        "responses": {
+          "200": {
+            "description": "Add a library",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "post": {
+        "summary": "Save connection form",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {"$ref": "#/components/schemas/Create"}
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "description": "Redirect to login"
+          },
+          "303": {
+            "description": "Save connection form",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/instances/{id}/card": {
+      "get": {
+        "summary": "Connection card",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection card",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/instances/{id}/edit": {
+      "get": {
+        "summary": "Edit library settings",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Edit library settings",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "post": {
+        "summary": "Replace connection form",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {"$ref": "#/components/schemas/Instance"}
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "description": "Redirect to login"
+          },
+          "303": {
+            "description": "Replace connection form",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/history": {
+      "get": {
+        "summary": "History",
+        "responses": {
+          "200": {
+            "description": "History",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/logs": {
+      "get": {
+        "summary": "Activity",
+        "responses": {
+          "200": {
+            "description": "Activity",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/searched": {
+      "get": {
+        "summary": "Progressed titles",
+        "responses": {
+          "200": {
+            "description": "Progressed titles",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/checked-search": {
+      "get": {
+        "summary": "Release decisions",
+        "responses": {
+          "200": {
+            "description": "Release decisions",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/imports": {
+      "get": {
+        "summary": "Manual review",
+        "responses": {
+          "200": {
+            "description": "Manual review",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/help": {
+      "get": {
+        "summary": "Operator help",
+        "responses": {
+          "200": {
+            "description": "Operator help",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/docs": {
+      "get": {
+        "summary": "HTTP reference",
+        "responses": {
+          "200": {
+            "description": "HTTP reference",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "OpenAPI document",
+        "responses": {
+          "200": {
+            "description": "OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to login"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Readiness, app and version",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Readiness, app and version",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Degraded, reason storage_unavailable"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/static/{asset}": {
+      "get": {
+        "summary": "Local browser assets",
+        "parameters": [
+          {"$ref": "#/components/parameters/asset"}
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Local browser assets",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "summary": "Revoke all devices and remove cookies",
+        "responses": {
+          "302": {
+            "description": "Redirect to login"
+          },
+          "303": {
+            "description": "Revoke all devices and remove cookies",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances": {
+      "get": {
+        "summary": "List connections with masked credentials and agent state",
+        "responses": {
+          "200": {
+            "description": "List connections with masked credentials and agent state",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "post": {
+        "summary": "Create a connection with a unique type and normalized URL",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/Create"}
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Create a connection with a unique type and normalized URL",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances/{id}": {
+      "get": {
+        "summary": "Read public settings and agent state",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Read public settings and agent state",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "put": {
+        "summary": "Replace settings and preserve library identity",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/Instance"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replace settings and preserve library identity",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "delete": {
+        "summary": "Stop work and delete connection data",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "204": {
+            "description": "Stop work and delete connection data"
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances/{id}/status": {
+      "get": {
+        "summary": "Last contact and schedule",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Last contact and schedule",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances/{id}/test": {
+      "get": {
+        "summary": "Check system status with the saved credentials",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Check system status with the saved credentials",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances/{id}/toggle": {
+      "post": {
+        "summary": "Enable or disable scheduling",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"},
+          {"$ref": "#/components/parameters/enabled"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Enable or disable scheduling",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances/{id}/toggle-skill": {
+      "post": {
+        "summary": "Enable missing or upgrades",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"},
+          {"$ref": "#/components/parameters/enabled"},
+          {"$ref": "#/components/parameters/skill"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Enable missing or upgrades",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances/{id}/trigger": {
+      "post": {
+        "summary": "Trigger search_missing (default), search_upgrades, verify_commands or health_check. Force defaults to true.",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"},
+          {"$ref": "#/components/parameters/skill"},
+          {"$ref": "#/components/parameters/force"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Trigger search_missing (default), search_upgrades, verify_commands or health_check. Force defaults to true.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/instances/{id}/checked-search/reset-dry-run": {
+      "post": {
+        "summary": "Start a fresh preview round",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Start a fresh preview round",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/history": {
+      "get": {
+        "summary": "Runs",
+        "parameters": [
+          {"$ref": "#/components/parameters/instance_id"},
+          {"$ref": "#/components/parameters/skill"},
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "delete": {
+        "summary": "Clear settled history and retain open work",
+        "responses": {
+          "200": {
+            "description": "Clear settled history and retain open work",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/history/items": {
+      "get": {
+        "summary": "Run items and commands",
+        "parameters": [
+          {"$ref": "#/components/parameters/instance_id"},
+          {"$ref": "#/components/parameters/skill"},
+          {"$ref": "#/components/parameters/item_type"},
+          {"$ref": "#/components/parameters/q"},
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 500,
+              "maximum": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Run items and commands",
+            "headers": {
+              "X-Total-Count": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Matching rows before pagination"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/searched": {
+      "get": {
+        "summary": "Progress",
+        "parameters": [
+          {"$ref": "#/components/parameters/instance_id"},
+          {"$ref": "#/components/parameters/item_type"},
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 100,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Progress",
+            "headers": {
+              "X-Total-Count": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Matching rows before pagination"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "delete": {
+        "summary": "Clear all progress and error pauses",
+        "responses": {
+          "200": {
+            "description": "Clear all progress and error pauses",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/activity": {
+      "get": {
+        "summary": "Activity log",
+        "parameters": [
+          {"$ref": "#/components/parameters/instance_id"},
+          {"$ref": "#/components/parameters/level"},
+          {"$ref": "#/components/parameters/debug"},
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 100,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Activity log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      },
+      "delete": {
+        "summary": "Clear logs",
+        "responses": {
+          "200": {
+            "description": "Clear logs",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/checked-search": {
+      "get": {
+        "summary": "Decisions and release candidates",
+        "parameters": [
+          {"$ref": "#/components/parameters/instance_id"},
+          {"$ref": "#/components/parameters/mode"},
+          {"$ref": "#/components/parameters/outcome"},
+          {"$ref": "#/components/parameters/q"},
+          {"$ref": "#/components/parameters/only_differences"},
+          {"$ref": "#/components/parameters/current_round"},
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decisions and release candidates",
+            "headers": {
+              "X-Total-Count": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Matching rows before pagination"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/checked-search.csv": {
+      "get": {
+        "summary": "Download all filtered decisions",
+        "parameters": [
+          {"$ref": "#/components/parameters/instance_id"},
+          {"$ref": "#/components/parameters/mode"},
+          {"$ref": "#/components/parameters/outcome"},
+          {"$ref": "#/components/parameters/q"},
+          {"$ref": "#/components/parameters/only_differences"},
+          {"$ref": "#/components/parameters/current_round"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Download all filtered decisions",
+            "headers": {
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/activity/stream": {
+      "get": {
+        "summary": "Live events until expiry, logout or disconnect",
+        "parameters": [
+          {"$ref": "#/components/parameters/debug"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Live events until expiry, logout or disconnect",
+            "headers": {
+              "X-Accel-Buffering": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/searched/count": {
+      "get": {
+        "summary": "Progress totals by library",
+        "parameters": [
+          {"$ref": "#/components/parameters/instance_id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Progress totals by library",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/searched/{id}": {
+      "delete": {
+        "summary": "Reset progress for one library",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Reset progress for one library",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/imports": {
+      "get": {
+        "summary": "List downloads with single-use confirmation_token values",
+        "responses": {
+          "200": {
+            "description": "List downloads with single-use confirmation_token values",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/imports/count": {
+      "get": {
+        "summary": "Total, completeness and per-instance counts",
+        "responses": {
+          "200": {
+            "description": "Total, completeness and per-instance counts",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/imports/{id}/proposal": {
+      "get": {
+        "summary": "Inspect candidates, target, importability and proposal_key",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"},
+          {"$ref": "#/components/parameters/download_id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Inspect candidates, target, importability and proposal_key",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/imports/{id}/commands/{command_id}": {
+      "get": {
+        "summary": "Check import command state against queue and history",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"},
+          {"$ref": "#/components/parameters/command_id"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Check import command state against queue and history",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/imports/{id}/import": {
+      "post": {
+        "summary": "Revalidate and import the confirmed proposal",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/Import"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Revalidate and import the confirmed proposal",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    },
+    "/api/imports/{id}/discard": {
+      "post": {
+        "summary": "Remove the reviewed download and optionally blocklist",
+        "parameters": [
+          {"$ref": "#/components/parameters/id"}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/Discard"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Remove the reviewed download and optionally blocklist",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {"$ref": "#/components/responses/Failure"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "searcharr_session",
+        "description": "Signed eight-hour session. A searcharr_remember cookie can restore it for 30 days from login."
+      }
+    },
+    "schemas": {
+      "Instance": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "sonarr",
+              "radarr"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "api_key": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "Required on create and move. Blank preserves a saved key at the same URL."
+          },
+          "confirm_same_library": {
+            "type": "boolean",
+            "writeOnly": true,
+            "description": "Required true for a normalized URL change."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "search_missing_enabled": {
+            "type": "boolean"
+          },
+          "search_upgrades_enabled": {
+            "type": "boolean"
+          },
+          "search_again_after_profile_change": {
+            "type": "boolean"
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rate_cap": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rate_window_minutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "missing_per_run": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "upgrades_per_run": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "retry_hours": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hours_after_release": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seconds_between_actions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "quiet_start": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quiet_end": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "missing_mode": {
+            "type": "string",
+            "enum": [
+              "episode",
+              "season_packs",
+              "show_batch",
+              "smart"
+            ]
+          },
+          "search_order": {
+            "type": "string",
+            "enum": [
+              "random",
+              "smart",
+              "newest_first",
+              "oldest_first"
+            ]
+          },
+          "upgrade_source": {
+            "type": "string",
+            "enum": [
+              "wanted_list_only",
+              "monitored_items_only",
+              "both"
+            ]
+          },
+          "checked_search": {
+            "type": "string",
+            "enum": [
+              "off",
+              "dry_run",
+              "active"
+            ]
+          },
+          "checked_search_settings": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "url"
+        ]
+      },
+      "Create": {
+        "allOf": [
+          {"$ref": "#/components/schemas/Instance"},
+          {
+            "required": [
+              "api_key"
+            ]
+          }
+        ]
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "next": {
+            "type": "string"
+          },
+          "remember": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      },
+      "Import": {
+        "type": "object",
+        "properties": {
+          "download_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "proposal_key": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          },
+          "confirmation_token": {
+            "type": "string",
+            "description": "One use for this download, connection revision and queue snapshot. Reload and review after a conflict."
+          }
+        },
+        "required": [
+          "download_id",
+          "proposal_key",
+          "confirmation_token"
+        ]
+      },
+      "Discard": {
+        "type": "object",
+        "properties": {
+          "download_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "confirmation_token": {
+            "type": "string",
+            "description": "One use for this download, connection revision and queue snapshot. Reload and review after a conflict."
+          },
+          "blocklist": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "download_id",
+          "confirmation_token"
+        ]
+      }
+    },
+    "parameters": {
+      "id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "command_id": {
+        "name": "command_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "asset": {
+        "name": "asset",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "instance_id": {
+        "name": "instance_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "download_id": {
+        "name": "download_id",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "current_round": {
+        "name": "current_round",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "only_differences": {
+        "name": "only_differences",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "debug": {
+        "name": "debug",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "force": {
+        "name": "force",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "enabled": {
+        "name": "enabled",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      "level": {
+        "name": "level",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "mode": {
+        "name": "mode",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "outcome": {
+        "name": "outcome",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "skill": {
+        "name": "skill",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "item_type": {
+        "name": "item_type",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "q": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "next": {
+        "name": "next",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "offset": {
+        "name": "offset",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "responses": {
+      "Failure": {
+        "description": "400 invalid skill or move, 401 login required or invalid upstream key, 403 cross-origin write, 404 unknown ID, 409 busy, duplicate, stale confirmation or pending action, 422 invalid input, 502 invalid upstream reply, 503 unavailable, 504 timeout. For uncertain delivery inspect the remote queue before retrying.",
+        "headers": {
+          "HX-Redirect": {
+            "schema": {
+              "type": "string"
+            },
+            "description": "Login destination on a 401 for HX requests"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "detail": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+nameOverride: ""
+image:
+  repository: ghcr.io/cornfeedhobo/searcharr/docker
+  tag: ""
+  pullPolicy: Always
+imagePullSecrets: []
+existingSecret: searcharr
+config:
+  AUTH_USERNAME: admin
+  COOKIE_SECURE: false
+  TZ: Europe/Berlin
+  FORWARDED_ALLOW_IPS: "127.0.0.1"
+  LOG_LEVEL: INFO
+  MAX_LOG_ENTRIES: 10000
+  HISTORY_RETENTION_DAYS: 365
+extraEnv: []
+service:
+  type: ClusterIP
+  port: 8000
+resources: {}

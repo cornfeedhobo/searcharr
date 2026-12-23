@@ -1,0 +1,5 @@
+Wait for Searcharr with
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "searcharr.fullname" . }} --timeout=16m
+
+In-cluster address
+  http://{{ include "searcharr.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}

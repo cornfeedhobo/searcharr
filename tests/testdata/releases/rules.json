@@ -1,0 +1,6 @@
+[
+ {"movie":"Die Straße","parsed":"Die Strasse","year":2020,"allowed":true},
+ {"movie":"Rock & Roll","parsed":"Rock und Roll","year":2020,"allowed":true},
+ {"movie":"New World","parsed":"New World Order","year":0,"allowed":false},
+ {"movie":"Moonlight","parsed":"Moonlight","year":2011,"allowed":false}
+]

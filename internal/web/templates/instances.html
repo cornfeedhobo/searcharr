@@ -1,0 +1,26 @@
+{{template "head"}}<h1>{{if .id}}Edit {{.name}}{{else}}Add instance{{end}}</h1>
+<form method="post" id="editor"><article class="fields">
+<label>Name<input name="name" id="name" required maxlength="100" value="{{.name}}"></label>
+<label>Application<select name="type">{{if .id}}<option>{{.type}}</option>{{else}}<option>radarr</option><option>sonarr</option>{{end}}</select></label>
+<label>Server URL<input type="url" required id="url" name="url" value="{{.url}}" data-old="{{.url}}" placeholder="https://host/sonarr"></label>
+<label>API key<input type="password" autocomplete="new-password" name="api_key" id="api_key" {{if not .id}}required{{else}}placeholder="Keep saved key"{{end}}></label>
+{{if .id}}<label id="move" hidden><input type="checkbox" name="confirm_same_library" id="confirm"> I confirm this is the same library moving from {{.url}}. Enter a fresh key.</label>{{end}}
+<label><input type="checkbox" name="enabled" {{if .enabled}}checked{{end}}> Enabled</label>
+<label><input type="checkbox" name="search_missing_enabled" {{if .search_missing_enabled}}checked{{end}}> Missing searches</label>
+<label><input type="checkbox" name="search_upgrades_enabled" {{if .search_upgrades_enabled}}checked{{end}}> Upgrade searches</label>
+<label><input type="checkbox" name="search_again_after_profile_change" {{if .search_again_after_profile_change}}checked{{end}}> Reopen on profile changes</label>
+</article><h2>Schedule</h2><article class="fields">
+<label>interval minutes<input type="number" name="interval_minutes" min="1" max="10080" value="{{.interval_minutes}}" required></label>
+<label>retry hours<input type="number" name="retry_hours" min="0" max="87600" value="{{.retry_hours}}" required></label>
+<label>rate window minutes<input type="number" name="rate_window_minutes" min="1" max="525600" value="{{.rate_window_minutes}}" required></label>
+<label>rate cap<input type="number" name="rate_cap" min="1" max="1000000000" value="{{.rate_cap}}" required></label>
+<label>missing per run<input type="number" name="missing_per_run" min="0" max="100000" value="{{.missing_per_run}}" required></label>
+<label>upgrades per run<input type="number" name="upgrades_per_run" min="0" max="100000" value="{{.upgrades_per_run}}" required></label>
+<label>seconds between actions<input type="number" name="seconds_between_actions" min="0" max="3600" value="{{.seconds_between_actions}}" required></label>
+<label>hours after release<input type="number" name="hours_after_release" min="0" max="87600" value="{{.hours_after_release}}" required></label>
+<label>Quiet start<input name="quiet_start" type="time" value="{{.quiet_start}}"></label><label>Quiet end<input name="quiet_end" type="time" value="{{.quiet_end}}"></label>
+<label>search order<select name="search_order"><option {{if eq .search_order "random"}}selected{{end}}>random</option><option {{if eq .search_order "smart"}}selected{{end}}>smart</option><option {{if eq .search_order "newest_first"}}selected{{end}}>newest_first</option><option {{if eq .search_order "oldest_first"}}selected{{end}}>oldest_first</option></select></label>
+<label>missing mode<select name="missing_mode"><option {{if eq .missing_mode "episode"}}selected{{end}}>episode</option><option {{if eq .missing_mode "season_packs"}}selected{{end}}>season_packs</option><option {{if eq .missing_mode "show_batch"}}selected{{end}}>show_batch</option><option {{if eq .missing_mode "smart"}}selected{{end}}>smart</option></select></label>
+<label>upgrade source<select name="upgrade_source"><option {{if eq .upgrade_source "monitored_items_only"}}selected{{end}}>monitored_items_only</option><option {{if eq .upgrade_source "wanted_list_only"}}selected{{end}}>wanted_list_only</option><option {{if eq .upgrade_source "both"}}selected{{end}}>both</option></select></label>
+<label>checked search<select name="checked_search"><option {{if eq .checked_search "off"}}selected{{end}}>off</option><option {{if eq .checked_search "dry_run"}}selected{{end}}>dry_run</option><option {{if eq .checked_search "active"}}selected{{end}}>active</option></select></label>
+</article><details><summary>How scheduling works</summary>Retry hours of zero retains blocks until reset or profile change. A forced search still obeys rate limits. Use episode mode for checked Sonarr searches.</details><p>Preview with dry_run first. Active grabs may bypass manual review. Disable Redownload Failed from Interactive Search to avoid competing retries.</p><label>Release rules (JSON)<textarea name="checked_search_settings" rows="5">{{json .checked_search_settings}}</textarea></label><button id="save">Save instance</button></form>{{template "foot"}}

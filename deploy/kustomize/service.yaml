@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: searcharr
+  namespace: default
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: searcharr
+    app.kubernetes.io/instance: searcharr
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

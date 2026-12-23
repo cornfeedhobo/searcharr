@@ -1,0 +1,2 @@
+{{template "head"}}<h1>Logs</h1>{{template "filters" .}}<div class="row"><button data-clear="/api/activity">Clear activity</button><button id="live" data-debug="{{.debug}}">Start live log</button></div><section id="events" aria-live="polite"></section>
+{{range .items}}<article><small>{{.level}} · {{.instance_name}} · {{.skill}}</small><p>{{.message}}</p><time>{{.created_at}}</time></article>{{else}}<p>No stored events.</p>{{end}}{{template "pager" .}}{{template "foot"}}

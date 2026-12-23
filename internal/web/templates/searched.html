@@ -1,0 +1,3 @@
+{{template "head"}}<h1>Progressed</h1>{{template "filters" .}}
+<button class="danger" data-clear="/api/searched{{if .instance}}/{{.instance}}{{end}}">Reset progress and pauses {{if .instance}}for instance {{.instance}}{{else}}for all libraries{{end}}</button>
+{{range .items}}<article><small>{{.instance_name}} · {{.item_type}}</small><h2>{{.title}}</h2><p>{{.cache_key}} · <time>{{.searched_at}}</time></p></article>{{else}}<p>No active search blocks.</p>{{end}}{{template "pager" .}}{{template "foot"}}

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Searcharr Helm repository</title>
+<style>
+body{font:1.05rem/1.6 system-ui;max-width:48rem;margin:5vh auto;padding:0 1rem}pre{background:#eff4f7;padding:1em;overflow:auto}a{color:#07549b}li{padding:.35em}
+</style>
+<h1>Searcharr Helm repository</h1>
+<p>Install one scheduler per PostgreSQL database. Create the application Secret before installing.</p>
+<p><a href="https://github.com/cornfeedhobo/searcharr/tree/main/deploy/helm">Installation guide</a> · <a href="index.yaml">Repository index</a></p>
+<pre>helm repo add searcharr https://cornfeedhobo.github.io/searcharr/
+helm repo update searcharr
+helm search repo searcharr/searcharr --versions
+helm install searcharr searcharr/searcharr --version {{index . 0}}</pre>
+<h2>Releases</h2>
+<ul>{{range .}}
+<li><a href="searcharr-{{.}}.tgz">searcharr-{{.}}.tgz</a> · <a href="https://github.com/cornfeedhobo/searcharr/releases/tag/v{{.}}">Release notes and checksums</a></li>{{end}}
+</ul>
+</html>

@@ -1,0 +1,7 @@
+{{template "head"}}<h1>Pre-filter</h1><p>Compare releases before enabling active grabs. Resetting a preview starts a new round and preserves normal search blocks.</p>
+<div class="row"><a id="export" href="/api/checked-search.csv?{{.params}}">Export filtered CSV</a>
+{{range .instances}}<button data-reset="{{.id}}">Reset preview · {{.name}}</button>{{end}}</div>{{template "filters" .}}
+{{range .items}}<article><small>{{.instance_name}} · {{.mode}} · {{.outcome}}</small><h2>{{.title}}</h2><time>{{.created_at}}</time>
+{{if .settings_changed}} · Rules changed{{end}}{{if .profile_changed}} · Profile changed{{end}}
+<p>App pick · {{or .arr_pick "None"}}<br>Searcharr · {{or .pick "None"}}</p><p>{{.error_message}}</p>
+<details><summary>Releases ({{len .candidates}})</summary>{{range .candidates}}<h3>{{.title}}</h3><p>{{.verdict}} · {{.quality}} · {{.indexer}} {{if .chosen}} · Chosen{{end}}</p>{{range .reasons}}<p>{{.}}</p>{{end}}{{range .notes}}<p>{{.}}</p>{{end}}{{end}}</details></article>{{else}}<p>No release decisions.</p>{{end}}{{template "pager" .}}{{template "foot"}}

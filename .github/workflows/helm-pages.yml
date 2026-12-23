@@ -1,0 +1,77 @@
+name: Helm catalog
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# The release caller already holds the publication lock.
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'searcharr-publication' || format('catalog-{0}', github.run_id) }}
+  queue: max
+permissions: {}
+jobs:
+  catalog:
+    if: >-
+      github.repository == 'cornfeedhobo/searcharr' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.event.created && !github.event.deleted))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+      deployments: read
+    outputs:
+      digest: ${{ steps.hash.outputs.digest }}
+      artifact: pages-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/tooling
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Create a disposable Helm validation cluster
+        run: |
+          go install sigs.k8s.io/kind@v0.33.0
+          kind create cluster --name catalog --kubeconfig "$RUNNER_TEMP/kind.config" --wait 2m
+      - run: go run ./internal/release catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CATALOG_KUBECONFIG: ${{ runner.temp }}/kind.config
+      - if: always()
+        run: kind delete cluster --name catalog --kubeconfig "$RUNNER_TEMP/kind.config"
+      - id: hash
+        working-directory: dist/site
+        run: echo "digest=$(sha256sum -- * | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+          name: pages-${{ github.run_attempt }}
+  deploy:
+    needs: catalog
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: ${{ needs.catalog.outputs.artifact }}
+      - name: Verify the tested Pages handoff
+        env:
+          EXPECTED: ${{ needs.catalog.outputs.digest }}
+        run: |
+          mkdir verified
+          tar -xf artifact.tar -C verified
+          cd verified
+          test "$(sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$EXPECTED"
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ needs.catalog.outputs.artifact }}

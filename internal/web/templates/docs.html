@@ -1,0 +1,5 @@
+{{template "head"}}<h1>HTTP reference</h1>
+<p><a href="/openapi.json">OpenAPI schema</a> includes parameters, request fields and errors.</p>
+<p>Use your sign-in cookies and send writes from the same origin. After an uncertain write, inspect the queue before retrying.</p>
+{{range $path,$operations := .}}<article><h2>{{$path}}</h2>{{range $method,$operation := $operations}}<p><strong>{{$method}}</strong> · {{$operation.Summary}}</p>{{end}}</article>{{end}}
+{{template "foot"}}
