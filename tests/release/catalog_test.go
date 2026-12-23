@@ -40,10 +40,10 @@ func TestCatalog(t *testing.T) {
 		hub.Unlock()
 	}
 	for _, v := range []string{"1.2.9", "1.2.10"} {
-		t.Cleanup(func() { exec.Command("docker", "image", "rm", reg+"/docker:"+v).Run() })
+		t.Cleanup(func() { exec.Command("docker", "image", "rm", reg+"/searcharr:"+v).Run() })
 	}
-	cluster := fixture.Cluster(t, reg+"/docker:1.2.9")
-	fixture.Load(t, cluster, reg+"/docker:1.2.10")
+	cluster := fixture.Cluster(t, reg+"/searcharr:1.2.9")
+	fixture.Load(t, cluster, reg+"/searcharr:1.2.10")
 	t.Setenv("CATALOG_KUBECONFIG", os.Getenv("KUBECONFIG"))
 	site := t.TempDir() + "/site"
 	t.Setenv("SITE_DIR", site)
@@ -67,10 +67,8 @@ func TestCatalog(t *testing.T) {
 	fixture.Run(t, "helm", "repo", "add", "staged", s.URL)
 	fixture.Run(t, "helm", "repo", "update", "staged")
 	for _, v := range []string{"1.2.9", "1.2.10"} {
-		for _, src := range [][]string{{"staged/searcharr"}, {"--plain-http", "oci://" + reg + "/helm"}} {
-			args := append([]string{"install", "searcharr"}, src...)
-			args = append(args, "--version", v, "--wait", "--timeout", "3m", "--set-string", "image.repository="+reg+"/docker,image.pullPolicy=Never")
-			fixture.Run(t, "helm", args...)
+		for _, chart := range []string{"staged/searcharr", filepath.Join(site, "searcharr-"+v+".tgz")} {
+			fixture.Run(t, "helm", "install", "searcharr", chart, "--version", v, "--wait", "--timeout", "3m", "--set-string", "image.repository="+reg+"/searcharr,image.pullPolicy=Never")
 			if id := fixture.Run(t, "kubectl", "exec", "deploy/searcharr", "--", "/searcharr", "--version"); !strings.Contains(id, "searcharr "+v+" (commit "+revision+")") {
 				t.Fatal("installed wrong build", id)
 			}

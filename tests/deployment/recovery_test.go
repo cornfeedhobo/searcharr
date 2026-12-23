@@ -59,7 +59,7 @@ func TestClusterRecovery(t *testing.T) {
 	}
 	rollout := func() { k("rollout", "status", "deployment/searcharr", "--timeout=180s") }
 	file := filepath.Join(t.TempDir(), "base.yaml")
-	yaml := strings.ReplaceAll(k("kustomize", "deploy/kustomize"), "ghcr.io/cornfeedhobo/searcharr/docker:latest", ref)
+	yaml := strings.ReplaceAll(k("kustomize", "deploy/kustomize"), "ghcr.io/cornfeedhobo/searcharr:latest", ref)
 	yaml = strings.ReplaceAll(yaml, "imagePullPolicy: Always", "imagePullPolicy: Never")
 	if e := os.WriteFile(file, []byte(yaml+"\n"), 0600); e != nil {
 		t.Fatal(e)

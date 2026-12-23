@@ -8,7 +8,7 @@
 
 Build Searcharr once for Linux AMD64 and ARM64. Verify the exact executables
 inside the images, then publish the tested outputs under the [specified names](spec.md#artifact-names-and-identity).
-Package one Helm archive for GitHub, GHCR and the indexed repository. Keep
+Package one Helm archive for GitHub Releases and the indexed repository. Keep
 development promotion separate from numbered releases.
 
 Move Compose without changing the attached database. Give Kustomize and Helm
@@ -27,7 +27,7 @@ change in the running service.
 | Target platform and type | One static Go web service with embedded UI. Linux AMD64 and ARM64 executables, multi-platform scratch image, Compose, Kustomize and Helm. |
 | Performance goals | Fail unreachable health checks within three seconds. Allow 660 seconds for termination, 900 seconds for rollout progress and 16 minutes for rollout checks. |
 | Constraints | No media mounts, cluster privileges, embedded credentials, implicit data migration or concurrent schedulers. Validate before publishing. Keep completed artifacts byte-identical when later writes fail. Preserve the previous site on catalog validation failure. |
-| Scale and scope | One process per database, two CPU architectures, four release assets, one OCI chart and an index retaining every released chart version. |
+| Scale and scope | One process per database, two CPU architectures, four release assets and an index retaining every released chart version. |
 
 ## Constitution Check
 
@@ -132,7 +132,7 @@ generator and notices available to the build.
    the [catalog checks](contracts/release.md#catalog). Test two versions through
    both channels. Update the main README for artifact verification, executable
    installation, local builds, all deployment choices, migration and rollback.
-   Include checkout, OCI, indexed, local image and digest examples in the chart
+   Include checkout, tarball, indexed, local image and digest examples in the chart
    guide. Follow both guides from clean environments as the acceptance check.
 
 ## Publication readiness
@@ -141,8 +141,8 @@ Document these checks in `README.md` for the repository owner to perform before 
 
 - Main branch protection and restrictions on creating or moving release tags.
 - Access to native AMD64 and ARM64 runners and artifact retention covering the rerun window.
-- GHCR publication access for both packages, GitHub release permissions and Pages configured for workflow deployment.
-- Intended visibility and pull access for each package as soon as it exists.
+- GHCR image publication access, GitHub release permissions and Pages configured for workflow deployment.
+- Intended visibility and pull access for the image as soon as it exists.
 
 Use read-only checks. Record confirmed, missing and unverifiable settings plus
 outstanding owner actions in `tests/release/acceptance.md`. For a package that

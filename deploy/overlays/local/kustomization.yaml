@@ -4,7 +4,7 @@ namespace: searcharr-demo
 resources:
   - ../../kustomize
 images:
-  - name: ghcr.io/cornfeedhobo/searcharr/docker
+  - name: ghcr.io/cornfeedhobo/searcharr
     newName: searcharr
     newTag: local
 patches:

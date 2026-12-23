@@ -1,6 +1,6 @@
 nameOverride: ""
 image:
-  repository: ghcr.io/cornfeedhobo/searcharr/docker
+  repository: ghcr.io/cornfeedhobo/searcharr
   tag: ""
   pullPolicy: Always
 imagePullSecrets: []

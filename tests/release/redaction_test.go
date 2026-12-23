@@ -107,7 +107,6 @@ func TestPrivatePull(t *testing.T) {
 	addr := fixture.Run(t, "docker", "port", id, "5000/tcp")
 	config := t.TempDir()
 	t.Setenv("DOCKER_CONFIG", config)
-	t.Setenv("HELM_REGISTRY_CONFIG", config+"/config.json")
 	encoded := base64.StdEncoding.EncodeToString([]byte("fixture:" + marker))
 	data := fmt.Sprintf(`{"auths":{"%s":{"auth":"%s"}}}`, addr, encoded)
 	if e = os.WriteFile(config+"/config.json", []byte(data), 0600); e != nil {
@@ -115,10 +114,6 @@ func TestPrivatePull(t *testing.T) {
 	}
 	fixture.Wait(t, 15*time.Second, func() bool { return exec.Command("oras", "repo", "ls", "--plain-http", addr).Run() == nil })
 	ref := fixture.Pull(t, addr)
-	dir := t.TempDir()
-	fixture.Run(t, "helm", "package", "deploy/helm", "-d", dir)
-	fixture.Run(t, "helm", "push", dir+"/searcharr-0.0.0.tgz", "oci://"+addr+"/private", "--plain-http")
-	fixture.Run(t, "helm", "pull", "oci://"+addr+"/private/searcharr", "--plain-http", "--version", "0.0.0", "-d", t.TempDir())
 	t.Setenv("DOCKER_CONFIG", t.TempDir())
 	if b, e := exec.Command("docker", "pull", ref).CombinedOutput(); e == nil {
 		t.Fatal("private pull succeeded without credentials")

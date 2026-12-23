@@ -34,7 +34,7 @@ func TestRender(t *testing.T) {
 		}
 	}
 	for _, s := range []string{base, chart("searcharr")} {
-		contains(t, s, "ghcr.io/cornfeedhobo/searcharr/docker:latest")
+		contains(t, s, "ghcr.io/cornfeedhobo/searcharr:latest")
 	}
 	for _, p := range [][3]string{{"searcharr", "", "searcharr"}, {"demo", "", "searcharr-demo"}, {"c", "a-b", "custom-a-b-c-a9504b44"}, {"b-c", "a", "custom-a-b-c-a00226e4"}, {"demo", "searcharr-tools", "custom-searcharr-tools-demo-35d2bbdc"}, {"tools-demo-35d2bbdc", "", "searcharr-tools-demo-35d2bbdc"}} {
 		s := chart(p[0], "--set-string", "nameOverride="+p[1])

@@ -238,7 +238,6 @@ jobs:
     uses: ./.github/workflows/helm-pages.yml
     permissions:
       contents: read
-      packages: read
       actions: read
       deployments: read
       pages: write

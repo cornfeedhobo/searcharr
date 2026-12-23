@@ -22,18 +22,8 @@ for release `searcharr`. Overrides use a reserved `custom-` prefix and an eight-
 
 ## Install a published version
 
-Use one of these alternatives with the same namespace, Secret and release
-name. The numeric chart version selects the matching numeric image tag.
-If GHCR is private, use `helm registry login ghcr.io` before OCI pulls.
-The reference ends in `/helm`.
-
-```sh
-V=1.2.3
-helm upgrade --install searcharr oci://ghcr.io/cornfeedhobo/searcharr/helm \
-  --version "$V" -n media --wait --timeout 16m
-```
-
-Or use the [indexed repository](https://cornfeedhobo.github.io/searcharr/).
+The numeric chart version selects the matching image tag at
+`ghcr.io/cornfeedhobo/searcharr`. Use the same namespace and Secret as above.
 
 ```sh
 V=1.2.3
@@ -44,19 +34,21 @@ helm upgrade --install searcharr searcharr/searcharr --version "$V" \
   -n media --wait --timeout 16m
 ```
 
-To verify all three copies, start with a clean directory and the version above.
-First add and update the indexed repository as shown above. The OCI client may name its download after the repository.
+To install the release tarball directly, download it into a clean directory
+and verify the checksum before installing.
 
 ```sh
 set -eu
-mkdir oci indexed
+V=1.2.3
 gh release download "v$V" -R cornfeedhobo/searcharr -p SHA256SUMS -p "searcharr-$V.tgz"
-helm pull oci://ghcr.io/cornfeedhobo/searcharr/helm --version "$V" -d oci
-helm pull searcharr/searcharr --version "$V" -d indexed
 test "$(sha256sum "searcharr-$V.tgz")" = "$(tail -n 1 SHA256SUMS)"
-cmp "searcharr-$V.tgz" oci/*.tgz
-cmp "searcharr-$V.tgz" indexed/*.tgz
+helm upgrade --install searcharr "./searcharr-$V.tgz" -n media --wait --timeout 16m
 ```
+
+To compare the two downloads after adding the repository, run
+`helm pull searcharr/searcharr --version "$V" --destination indexed`
+in the same directory after creating `indexed/`. Then run
+`cmp "searcharr-$V.tgz" "indexed/searcharr-$V.tgz"`.
 
 ## Images
 

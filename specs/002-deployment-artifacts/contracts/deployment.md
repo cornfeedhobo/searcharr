@@ -87,7 +87,7 @@ and `AUTH_PASSWORD` keys and optional `SECRET_KEY`. Missing required values
 must prevent readiness. Deleting either package leaves credentials and data intact.
 
 **Kustomize** Render `deploy/kustomize` directly into `default` with image
-`ghcr.io/cornfeedhobo/searcharr/docker:latest`. The `deploy/overlays/local`
+`ghcr.io/cornfeedhobo/searcharr:latest`. The `deploy/overlays/local`
 example changes the namespace to `searcharr-demo`, image to `searcharr:local`
 and pull policy to `Never`. Show the `images` digest field for pinning and how
 to add an image pull Secret. Keep selectors consistent across transformations.
@@ -99,7 +99,7 @@ for published defaults.
 | Values | Contract |
 | --- | --- |
 | `nameOverride`, `existingSecret` | Empty override uses the chart name. Secret defaults to `searcharr`. |
-| `image.repository`, `image.tag` | Default repository `ghcr.io/cornfeedhobo/searcharr/docker`. A repository pinned with `@sha256:<64 hex digits>` wins over the tag. Otherwise use an explicit tag or the app version. Reject malformed pins. |
+| `image.repository`, `image.tag` | Default repository `ghcr.io/cornfeedhobo/searcharr`. A repository pinned with `@sha256:<64 hex digits>` wins over the tag. Otherwise use an explicit tag or the app version. Reject malformed pins. |
 | `image.pullPolicy`, `imagePullSecrets` | Default `Always` and empty list. Accept namespace-local pull Secret references. |
 | `config`, `extraEnv` | Expose the seven nonsecret settings in the README by environment name. Quote rendered values including zero and false. Allow additional environment entries, rejecting duplicate names and overrides of managed settings or credentials. |
 | `service.type`, `service.port`, `resources` | Default `ClusterIP`, `8000` and `{}`. Pass through requests and limits. The target port stays `http`. |

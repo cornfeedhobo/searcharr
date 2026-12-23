@@ -44,13 +44,11 @@ Test the actual artifacts on native Linux AMD64 and ARM64 runners.
 
 **Alternative considered** Rolling replacements would contend for ownership. Packaging database storage or copying controller RBAC would give an application release control of unrelated resources.
 
-## Keep the literal chart path and identical downloads
+## Keep chart downloads identical
 
-**Decision** Package once. Use [ORAS with Helm media types](https://oras.land/docs/commands/oras_push/) to publish at the literal `/helm` repository. Retrieve and verify the original layer for the [repository index](https://helm.sh/docs/helm/helm_repo_index/). Test both install paths with actual Helm clients.
+**Decision** Package once. Attach the archive and its checksum to the GitHub release. Verify and reuse those bytes for the [repository index](https://helm.sh/docs/helm/helm_repo_index/). Test both install paths with Helm.
 
-**Rationale** [Helm push](https://helm.sh/docs/topics/registries/) appends the chart name. The required path ends in `helm` while the chart name is `searcharr`. The archive hash covers the layer bytes, distinct from the registry manifest digest.
-
-**Alternative considered** Adding `/searcharr` to the OCI URL changes the public interface. Repackaging from a checkout can change archive bytes and lose older versions.
+**Rationale** A release already contains the versioned chart and checksum. The catalog can rebuild from releases without registry credentials. Repackaging from a checkout can change archive bytes and lose older versions.
 
 ## Recover incomplete releases without overwrites
 

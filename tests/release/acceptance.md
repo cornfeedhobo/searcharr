@@ -7,6 +7,8 @@ on an ARM64 host with the same candidate.
 
 ## Local evidence
 
+These results and digests predate the switch to distributing Helm archives through GitHub Releases and Pages only.
+
 Linux AMD64, Go 1.26.11, Chromium 156.0.8078.79, PostgreSQL 17.12,
 Docker 29.9.2-ce, Buildx 0.38.1, Compose 5.0.1, kubectl 1.36.3
 (Kustomize 5.8.1), kind 0.33.0 with `kindest/node:v1.35.0`, Helm 3.19.0
@@ -77,10 +79,10 @@ settings were changed.
 
 | Status | Evidence or action |
 |---|---|
-| Confirmed locally | Workflows request native AMD64 and ARM64, retain candidate and state for 31 days and serialize writers. Main staging is read-only. Release staging requests contents write for [generated notes](https://docs.github.com/en/rest/releases/releases#generate-release-notes-content-for-a-release). Only the registry job requests package write. The catalog job reads packages and releases. Only the Pages deployment uses Pages and identity token writes. |
+| Confirmed locally | Workflows request native AMD64 and ARM64, retain candidate and state for 31 days and serialize writers. Main staging is read-only. Release staging requests contents write for [generated notes](https://docs.github.com/en/rest/releases/releases#generate-release-notes-content-for-a-release). Only the registry job requests package write. The catalog job reads releases without registry access. Only the Pages deployment uses Pages and identity token writes. |
 | Missing locally | Native ARM64 hardware and evidence of a hosted CI run. |
-| Unverified before enablement | The owner must confirm main protection, restricted creation of release tags, blocked tag moves and deletion, both native runners, at least 31 days of artifact retention, Actions access to artifacts, GHCR write access to both packages, release permissions, Pages workflow source and trusted environment rules. See the [owner checklist](../../README.md#repository-owner-checklist). |
-| At first publication | Verify visibility and pull access separately for `searcharr/docker` and `searcharr/helm`. Test anonymous pulls if public, or authorized pulls and denied anonymous access if private. Verify the deployed index and release downloads. |
+| Unverified before enablement | The owner must confirm main protection, restricted creation of release tags, blocked tag moves and deletion, both native runners, at least 31 days of artifact retention, Actions access to artifacts, GHCR write access for the image, release permissions, Pages workflow source and trusted environment rules. See the [owner checklist](../../README.md#repository-owner-checklist). |
+| At first publication | Verify visibility and pull access for `ghcr.io/cornfeedhobo/searcharr`. Test anonymous pulls if public, or authorized pulls and denied anonymous access if private. Verify the deployed index and release downloads. |
 
 ## MIT license follow-up
 

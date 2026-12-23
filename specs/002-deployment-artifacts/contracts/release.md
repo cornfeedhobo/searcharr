@@ -31,16 +31,12 @@ For `V=1.2.3` the release `Searcharr v1.2.3` has exactly these attachments.
 | --- | --- |
 | `searcharr-1.2.3-linux-amd64` | AMD64 binary |
 | `searcharr-1.2.3-linux-arm64` | ARM64 binary |
-| `searcharr-1.2.3.tgz` | Package `deploy/helm` once with both `--version 1.2.3` and `--app-version 1.2.3`. Render the archive and check the default image ends in `/docker:1.2.3` at the canonical repository. |
+| `searcharr-1.2.3.tgz` | Package `deploy/helm` once with both `--version 1.2.3` and `--app-version 1.2.3`. Render the archive and check the default image is `ghcr.io/cornfeedhobo/searcharr:1.2.3`. |
 | `SHA256SUMS` | Three SHA-256 lines, one per preceding basename. Reject directories, duplicates, omissions, unexpected names and digest failures. Verify in a clean directory before upload and after download. |
 
-Preserve source chart defaults. Create a local OCI chart layout with ORAS,
-using the packaged chart metadata as `application/vnd.cncf.helm.config.v1+json`
-and one unchanged archive as `application/vnd.cncf.helm.chart.content.v1.tar+gzip`.
-Copy the manifest by digest to `ghcr.io/cornfeedhobo/searcharr/helm:1.2.3`.
-The operator installs `oci://ghcr.io/cornfeedhobo/searcharr/helm --version 1.2.3`.
-Do not append the chart name. Compare the content layer SHA-256 to the archive
-checksum and exercise the exact URI with Helm before enabling publication.
+Preserve the source chart defaults. Attach the chart archive to the GitHub
+release and use those same bytes for the indexed Helm repository. Publish
+only the container image to GHCR.
 
 ## Event rules
 
@@ -51,8 +47,8 @@ Dereference annotated tags to their source commit. A deleted ref never publishes
 
 | Event after successful validation | Allowed writes |
 | --- | --- |
-| Push to `refs/heads/main` | Publish `ghcr.io/cornfeedhobo/searcharr/docker:sha-<full-commit>`, stamped `dev`. Promote its digest to `latest` under the serialized tip checks below. |
-| Creation of valid `refs/tags/vV` | Publish image tags `vV` and `V` at one index digest, OCI chart `V`, [GitHub release](https://github.com/cornfeedhobo/searcharr/releases) and refreshed catalog. Never write the image alias `latest`. |
+| Push to `refs/heads/main` | Publish `ghcr.io/cornfeedhobo/searcharr:sha-<full-commit>`, stamped `dev`. Promote its digest to `latest` under the serialized tip checks below. |
+| Creation of valid `refs/tags/vV` | Publish image tags `vV` and `V` at one index digest, [GitHub release](https://github.com/cornfeedhobo/searcharr/releases) and refreshed catalog. Never write the image alias `latest`. |
 | Dedicated catalog dispatch from trusted main | Rebuild Pages from verified releases only. |
 | All other events | No writes. Reject malformed `v` tags and moved release tags. A branch called `v1.2.3`, ordinary dispatch, fork or pull request has no publication rights. |
 
@@ -75,7 +71,7 @@ this sequence.
    contents write only for release creation, and Pages and ID token write only
    to the deploy job. Keep all write credentials out of untrusted workflows.
 3. Recheck live refs and inspect all fixed targets before the first write.
-   Compare index and chart manifest digests, release source, notes and files.
+   Compare image index digest and chart checksum, release source, notes and files.
    Skip exact matches. Fail closed on conflicts or indeterminate reads.
 4. Copy missing OCI objects by digest and verify tags after each write.
    For main, re-read the tip immediately before promoting `latest`. Skip stale
@@ -101,15 +97,14 @@ rebuild reads published data only. Skip application regression, executable
 checks, image builds and the deployment package suite. Grant no registry or
 release write access. Only the Pages deployment job may publish the site.
 
-List all pages of OCI chart tags and published releases. Ignore nonnumeric
-registry aliases. Require the union of prior indexed versions, canonical numeric
-tags and released versions to have complete, matching records. A pending or
-missing counterpart blocks replacement and identifies the version. Bootstrap
-an empty history only for a confirmed first publication. Fail on read errors.
+List every page of published GitHub releases. Require a release for every
+previously indexed version and for the triggering tag. Reject empty catalogs,
+unreadable releases and changes to previously indexed archives. Bootstrap
+an empty history only for a confirmed first publication.
 
-For every version verify chart name `searcharr`, chart and app versions,
-rendered image, layer hash, release archive and checksum. Preserve the archive
-bytes as `searcharr-V.tgz`. Put each archive beside `index.yaml` and use the
+For every numeric release, download its chart and `SHA256SUMS`. Verify the
+archive checksum, chart name, chart and app versions, and rendered image.
+Preserve the archive bytes as `searcharr-V.tgz` beside `index.yaml`. Use the
 relative filename for both its index URL and its landing page download link.
 For example, `urls: [searcharr-1.2.3.tgz]` resolves under the repository root
 `https://cornfeedhobo.github.io/searcharr/` in production. Include repository
@@ -124,6 +119,6 @@ absolute or escaping archive links. Deploy the exact tested index, page and
 archives without regeneration. Compare their hashes at handoff. Retain the
 previous site on validation failure.
 
-The release guide must cover initial GHCR package visibility and access for both
-repositories, Pages setup, private pulls, verification before executable install,
+The release guide must cover initial GHCR image visibility and access,
+Pages setup, private pulls, verification before executable install,
 supported architectures, tag behavior and the recovery procedure above.

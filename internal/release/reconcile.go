@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"strings"
 )
 
 type publisher struct {
@@ -25,7 +24,7 @@ func destinations(dir string) (publisher, error) {
 			}
 		}
 		p.gh = github{api: api, uploads: api}
-		p.registry = reg
+		p.registry = reg + "/searcharr"
 		p.local = true
 	} else if p.gh.token == "" || os.Getenv("GITHUB_ACTIONS") != "true" {
 		return p, errors.New("publication requires authenticated Actions job")
@@ -66,10 +65,10 @@ func (p publisher) publish(action string) error {
 	if e != nil {
 		return e
 	}
-	if b.Chart != "" && rev != b.Revision {
+	if b.Version != "dev" && rev != b.Revision {
 		return errors.New("release tag moved")
 	}
-	if b.Chart != "" {
+	if b.Version != "dev" {
 		if _, e = p.gh.inspect(b); e != nil {
 			return fmt.Errorf("release preflight: %w", e)
 		}
@@ -98,7 +97,7 @@ func (p publisher) publish(action string) error {
 		return nil
 	}
 	if action == "release" {
-		if len(pending) > 0 || b.Chart == "" {
+		if len(pending) > 0 || b.Version == "dev" {
 			return errors.New("release blocked by incomplete registry publication")
 		}
 		return p.gh.publish(b, p.dir)
@@ -112,12 +111,12 @@ func (p publisher) publish(action string) error {
 		}
 		fmt.Println("verified", t.ref)
 	}
-	if b.Chart != "" {
+	if b.Version != "dev" {
 		fmt.Println("registry complete, reconcile GitHub release and Pages")
 		return nil
 	}
 	alias := targets[0]
-	alias.ref = strings.Split(alias.ref, "/docker:")[0] + "/docker:latest"
+	alias.ref = p.registry + ":latest"
 	changed, e := promote(b.Revision, tip, func() error { return p.copy(alias) })
 	if changed {
 		fmt.Println("main advanced during promotion, reconcile on the next validated main run")

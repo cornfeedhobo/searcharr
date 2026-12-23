@@ -173,7 +173,7 @@ func TestPublication(t *testing.T) {
 	t.Setenv("GITHUB_EVENT_NAME", "pull_request")
 	run("registry", false)
 	t.Setenv("GITHUB_EVENT_NAME", "push")
-	for _, tag := range []string{"/docker:1.2.10", "/docker:v1.2.10", "/helm:1.2.10"} {
+	for _, tag := range []string{"/searcharr:1.2.10", "/searcharr:v1.2.10"} {
 		run("registry", false)
 		if !offline.Swap(false) {
 			t.Fatal("expected interrupted write", tag)
@@ -201,20 +201,21 @@ func TestPublication(t *testing.T) {
 	hub.files[1] = []byte("conflict")
 	hub.Unlock()
 	run("registry", false)
-	a := fixture.Run(t, "oras", "resolve", "--plain-http", reg+"/docker:v1.2.10")
-	if b := fixture.Run(t, "oras", "resolve", "--plain-http", reg+"/docker:1.2.10"); a != b {
+	a := fixture.Run(t, "oras", "resolve", "--plain-http", reg+"/searcharr:v1.2.10")
+	if b := fixture.Run(t, "oras", "resolve", "--plain-http", reg+"/searcharr:1.2.10"); a != b {
 		t.Fatal("image tags differ")
 	}
-	if got := fixture.Run(t, "oras", "repo", "tags", "--plain-http", reg+"/docker"); strings.Contains(got, "latest") {
+	if got := fixture.Run(t, "oras", "repo", "tags", "--plain-http", reg+"/searcharr"); strings.Contains(got, "latest") {
 		t.Fatal("release moved latest")
 	}
-	fixture.Run(t, "helm", "pull", "--plain-http", "oci://"+reg+"/helm", "--version", "1.2.10", "-d", t.TempDir())
 }
 
 func TestMainPublication(t *testing.T) {
 	reg := fixture.Registry(t)
 	hub := &mockHub{}
-	resolve := func(tag string) string { return fixture.Run(t, "oras", "resolve", "--plain-http", reg+"/docker:"+tag) }
+	resolve := func(tag string) string {
+		return fixture.Run(t, "oras", "resolve", "--plain-http", reg+"/searcharr:"+tag)
+	}
 	for i, sha := range []string{revision, strings.Repeat("a", 40)} {
 		run := publisherClient(t, hub, reg, "dev", sha)
 		t.Setenv("GITHUB_REF", "refs/heads/main")

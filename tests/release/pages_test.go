@@ -16,6 +16,9 @@ func TestPagesPermissions(t *testing.T) {
 		t.Fatal("missing Pages deployment")
 	}
 	for id, j := range pages.Jobs {
+		if j.Permissions["packages"] != "" {
+			t.Errorf("unexpected registry access in %s", id)
+		}
 		for scope, grant := range j.Permissions {
 			if grant == "write" && (id != "deploy" || scope != "pages" && scope != "id-token") {
 				t.Errorf("unexpected %s in %s", scope, id)

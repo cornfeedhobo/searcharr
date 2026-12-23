@@ -1,16 +1,16 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"go.yaml.in/yaml/v3"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -18,29 +18,13 @@ import (
 
 const pagesURL = "https://cornfeedhobo.github.io/searcharr/"
 
-func ordered(tags []string, releases map[string]release, prior map[string]string) ([]string, error) {
-	have := map[string]bool{}
-	var versions []string
-	for _, v := range tags {
-		if !numeric.MatchString(v) || have[v] {
-			continue
-		}
-		if _, ok := releases[v]; !ok {
-			return nil, fmt.Errorf("missing published release for chart %s", v)
-		}
-		have[v] = true
-		versions = append(versions, v)
-	}
-	for v := range releases {
-		if !have[v] {
-			return nil, fmt.Errorf("missing OCI chart %s", v)
-		}
-	}
+func ordered(releases map[string]release, prior map[string]string) ([]string, error) {
 	for v := range prior {
-		if !have[v] {
+		if _, ok := releases[v]; !ok {
 			return nil, fmt.Errorf("lost prior chart %s", v)
 		}
 	}
+	versions := slices.Collect(maps.Keys(releases))
 	if len(versions) == 0 {
 		return nil, errors.New("refuse empty catalog")
 	}
@@ -135,70 +119,36 @@ func (p publisher) prior() (map[string]string, error) {
 	}
 	return indexHashes(b)
 }
-func (p publisher) oras(args ...string) ([]byte, error) {
-	if p.local {
-		args = append(args, "--plain-http")
-	}
-	return command("", "oras", args...)
-}
 func (p publisher) retrieve(out, v string, r release, prior string) error {
-	ref := p.registry + "/helm"
-	raw, e := p.oras("manifest", "fetch", ref+":"+v)
-	if e != nil {
-		return e
-	}
-	var m struct {
-		Config descriptor
-		Layers []descriptor
-	}
-	if json.Unmarshal(raw, &m) != nil || m.Config.MediaType != configType || len(m.Layers) != 1 || m.Layers[0].MediaType != chartType {
-		return errors.New("invalid chart manifest")
-	}
-	layer := m.Layers[0].Digest
-	archive, e := p.oras("blob", "fetch", "--output", "-", ref+"@"+layer)
-	if e != nil {
-		return e
-	}
-	sum := hash(archive)
-	if layer != "sha256:"+sum || prior != "" && prior != sum {
-		return errors.New("chart digest mismatch")
-	}
-	names := assets(v)
-	var checksum, download []byte
+	name := assets(v)[2]
+	files := map[string][]byte{}
 	for _, a := range r.Assets {
-		switch a.Name {
-		case "SHA256SUMS":
-			checksum, e = p.gh.download(a)
-		case names[2]:
-			download, e = p.gh.download(a)
+		if a.Name != name && a.Name != "SHA256SUMS" {
+			continue
 		}
+		if _, seen := files[a.Name]; seen || a.State != "uploaded" {
+			return fmt.Errorf("invalid release asset %s", a.Name)
+		}
+		data, e := p.gh.download(a)
 		if e != nil {
 			return e
 		}
+		files[a.Name] = data
 	}
-	if !bytes.Equal(download, archive) {
-		return errors.New("release and OCI archives differ")
+	archive := files[name]
+	sum := hash(archive)
+	if prior != "" && prior != sum {
+		return errors.New("chart digest mismatch")
 	}
-	lines := strings.Split(strings.TrimSuffix(string(checksum), "\n"), "\n")
-	if len(lines) != 3 || lines[2] != sum+"  "+names[2] {
+	lines := strings.Split(strings.TrimSuffix(string(files["SHA256SUMS"]), "\n"), "\n")
+	if len(archive) == 0 || len(lines) != 3 || lines[2] != sum+"  "+name {
 		return errors.New("release checksum mismatch")
 	}
-	path := filepath.Join(out, names[2])
-	if e = os.WriteFile(path, archive, 0644); e != nil {
+	path := filepath.Join(out, name)
+	if e := os.WriteFile(path, archive, 0644); e != nil {
 		return e
 	}
-	if _, e = validateChart(path, v); e != nil {
-		return e
-	}
-	meta, e := p.oras("blob", "fetch", "--output", "-", ref+"@"+m.Config.Digest)
-	if e != nil {
-		return e
-	}
-	if "sha256:"+hash(meta) != m.Config.Digest {
-		return errors.New("config digest mismatch")
-	}
-	_, e = metadata(meta, v)
-	return e
+	return validateChart(path, v)
 }
 func (p publisher) catalog(dest string) error {
 	if os.Getenv("GITHUB_REPOSITORY") != repo {
@@ -221,10 +171,6 @@ func (p publisher) catalog(dest string) error {
 	if e != nil {
 		return e
 	}
-	tags, e := p.oras("repo", "tags", p.registry+"/helm")
-	if e != nil {
-		return e
-	}
 	releases, e := p.gh.list()
 	if e != nil {
 		return e
@@ -240,7 +186,13 @@ func (p publisher) catalog(dest string) error {
 		}
 		byVersion[v] = r
 	}
-	versions, e := ordered(strings.Fields(string(tags)), byVersion, prior)
+	if os.Getenv("GITHUB_EVENT_NAME") == "push" {
+		v := strings.TrimPrefix(os.Getenv("GITHUB_REF"), "refs/tags/v")
+		if _, ok := byVersion[v]; !ok {
+			return fmt.Errorf("missing published release for chart %s", v)
+		}
+	}
+	versions, e := ordered(byVersion, prior)
 	if e != nil {
 		return e
 	}

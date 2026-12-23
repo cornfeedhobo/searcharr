@@ -11,14 +11,14 @@ import (
 type target struct{ ref, layout, digest string }
 
 func (p publisher) targets(b bundle) []target {
-	image := target{p.registry + "/docker:sha-" + b.Revision, filepath.Join(p.dir, "image"), b.Image}
-	if b.Chart == "" {
+	image := target{p.registry + ":sha-" + b.Revision, filepath.Join(p.dir, "image"), b.Image}
+	if b.Version == "dev" {
 		return []target{image}
 	}
-	image.ref = p.registry + "/docker:" + b.Version
+	image.ref = p.registry + ":" + b.Version
 	tag := image
-	tag.ref = p.registry + "/docker:v" + b.Version
-	return []target{image, tag, {p.registry + "/helm:" + b.Version, filepath.Join(p.dir, "chart"), b.Chart}}
+	tag.ref = p.registry + ":v" + b.Version
+	return []target{image, tag}
 }
 func (p publisher) resolve(ref string) (string, error) {
 	args := []string{"resolve", ref}

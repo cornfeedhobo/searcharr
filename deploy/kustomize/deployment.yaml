@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: searcharr
-          image: ghcr.io/cornfeedhobo/searcharr/docker:latest
+          image: ghcr.io/cornfeedhobo/searcharr:latest
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
