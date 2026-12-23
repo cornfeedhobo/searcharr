@@ -199,6 +199,34 @@ jobs:
       - run: go run ./internal/release registry
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Publish the verified v0.1.0 release tarball to OCI once
+        if: github.ref == 'refs/heads/main' && github.event.before == '61bd40eceb814c1984b5e9ee4302475ddbd3d645'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          ref=ghcr.io/cornfeedhobo/searcharr/helm:0.1.0
+          digest=sha256:2cde4ed6e51002b8a70c6cd5455e149baceaf09d816a2d108879062ff68e204e
+          archive=searcharr-0.1.0.tgz
+          curl -fsSL --retry 3 -O "https://github.com/cornfeedhobo/searcharr/releases/download/v0.1.0/$archive"
+          echo "27c6d78865f66194481ee374fe5098d23621e91e159682aa18eeaa1337f99671  $archive" | sha256sum -c -
+          printf '%s' '{"apiVersion":"v1","appVersion":"0.1.0","description":"Search scheduling and review for Sonarr and Radarr","home":"https://github.com/cornfeedhobo/searcharr","name":"searcharr","version":"0.1.0"}' > config.json
+          oras push --oci-layout chart:0.1.0 \
+            --annotation org.opencontainers.image.source=https://github.com/cornfeedhobo/searcharr \
+            --annotation org.opencontainers.image.created=2026-12-23T22:13:38Z \
+            --config config.json:application/vnd.cncf.helm.config.v1+json \
+            "$archive:application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+          test "$(oras resolve --oci-layout chart:0.1.0)" = "$digest"
+          if have=$(oras resolve "$ref" 2>&1); then
+            test "$have" = "$digest"
+          else
+            [[ "$have" == *": not found" ]] || { echo "$have"; exit 1; }
+            oras cp --from-oci-layout "chart@$digest" "$ref"
+          fi
+          test "$(oras resolve "$ref")" = "$digest"
+          mkdir pulled
+          helm pull oci://ghcr.io/cornfeedhobo/searcharr/helm --version 0.1.0 -d pulled
+          cmp "$archive" pulled/*.tgz
 
   release:
     needs: [candidate, registry]
