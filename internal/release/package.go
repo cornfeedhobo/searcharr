@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"go.yaml.in/yaml/v3"
@@ -14,6 +15,9 @@ import (
 	"strings"
 )
 
+const configType = "application/vnd.cncf.helm.config.v1+json"
+const chartType = "application/vnd.cncf.helm.chart.content.v1.tar+gzip"
+
 func command(dir, tool string, args ...string) ([]byte, error) {
 	cmd := exec.Command(tool, args...)
 	cmd.Dir = dir
@@ -23,32 +27,33 @@ func command(dir, tool string, args ...string) ([]byte, error) {
 	}
 	return b, nil
 }
-func metadata(b []byte, v string) error {
+func metadata(b []byte, v string) ([]byte, error) {
 	var m map[string]any
 	if err := yaml.Unmarshal(b, &m); err != nil {
-		return err
+		return nil, err
 	}
 	if !numeric.MatchString(v) || m["name"] != "searcharr" || m["version"] != v || m["appVersion"] != v {
-		return fmt.Errorf("chart metadata mismatch for %s", v)
+		return nil, fmt.Errorf("chart metadata mismatch for %s", v)
 	}
-	return nil
+	return json.Marshal(m)
 }
-func validateChart(path, v string) error {
+func validateChart(path, v string) ([]byte, error) {
 	chart, e := command("", "helm", "show", "chart", path)
 	if e != nil {
-		return e
+		return nil, e
 	}
-	if e = metadata(chart, v); e != nil {
-		return e
+	config, e := metadata(chart, v)
+	if e != nil {
+		return nil, e
 	}
 	rendered, e := command("", "helm", "template", "searcharr", path)
 	if e != nil {
-		return e
+		return nil, e
 	}
 	if !strings.Contains(string(rendered), `image: "`+registry+":"+v+`"`) {
-		return fmt.Errorf("wrong chart image for %s", v)
+		return nil, fmt.Errorf("wrong chart image for %s", v)
 	}
-	return nil
+	return config, nil
 }
 func checkLicense(path string, license []byte) error {
 	f, e := os.Open(path)
@@ -107,15 +112,67 @@ func packageChart(dir, v string) error {
 	if _, e = command("", "helm", "package", chart, "--version", v, "--app-version", v, "-d", out); e != nil {
 		return e
 	}
-	path := filepath.Join(out, assets(v)[2])
-	if e = validateChart(path, v); e != nil {
+	asset := assets(v)[2]
+	path := filepath.Join(out, asset)
+	config, e := validateChart(path, v)
+	if e != nil {
 		return e
 	}
 	if e = checkLicense(path, license); e != nil {
 		return e
 	}
-	_, e = command("", "helm", "lint", "--strict", path)
+	if _, e = command("", "helm", "lint", "--strict", path); e != nil {
+		return e
+	}
+	if e = os.WriteFile(filepath.Join(dir, "config.json"), config, 0644); e != nil {
+		return e
+	}
+	_, e = command(out, "oras", "push", "--oci-layout", "../chart:"+v,
+		"--annotation", "org.opencontainers.image.source="+source,
+		"--config", "../config.json:"+configType, asset+":"+chartType)
+	if e != nil {
+		return e
+	}
+	_, e = verifyChart(dir, v)
 	return e
+}
+func verifyChart(dir, v string) (string, error) {
+	layout := filepath.Join(dir, "chart")
+	top, e := root(layout)
+	if e != nil {
+		return "", e
+	}
+	var m struct {
+		Config descriptor
+		Layers []descriptor
+	}
+	if e = loadBlob(layout, top, &m); e != nil {
+		return "", e
+	}
+	if m.Config.MediaType != configType || len(m.Layers) != 1 || m.Layers[0].MediaType != chartType {
+		return "", errors.New("invalid Helm media types")
+	}
+	name := filepath.Join(dir, "files", assets(v)[2])
+	b, e := os.ReadFile(name)
+	if e != nil {
+		return "", e
+	}
+	layer, e := blob(layout, m.Layers[0].Digest)
+	if e != nil {
+		return "", e
+	}
+	if !bytes.Equal(layer, b) {
+		return "", errors.New("chart layer differs from release archive")
+	}
+	config, e := validateChart(name, v)
+	if e != nil {
+		return "", e
+	}
+	saved, e := blob(layout, m.Config.Digest)
+	if e != nil || !bytes.Equal(saved, config) {
+		return "", errors.New("chart config mismatch")
+	}
+	return top.Digest, nil
 }
 func packageRelease(dir, v string) error {
 	if e := packageChart(dir, v); e != nil {

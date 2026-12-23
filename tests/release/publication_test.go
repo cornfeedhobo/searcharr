@@ -173,7 +173,7 @@ func TestPublication(t *testing.T) {
 	t.Setenv("GITHUB_EVENT_NAME", "pull_request")
 	run("registry", false)
 	t.Setenv("GITHUB_EVENT_NAME", "push")
-	for _, tag := range []string{"/searcharr:1.2.10", "/searcharr:v1.2.10"} {
+	for _, tag := range []string{"/searcharr:1.2.10", "/searcharr:v1.2.10", "/searcharr/helm:1.2.10"} {
 		run("registry", false)
 		if !offline.Swap(false) {
 			t.Fatal("expected interrupted write", tag)

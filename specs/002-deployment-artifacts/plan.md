@@ -8,7 +8,7 @@
 
 Build Searcharr once for Linux AMD64 and ARM64. Verify the exact executables
 inside the images, then publish the tested outputs under the [specified names](spec.md#artifact-names-and-identity).
-Package one Helm archive for GitHub Releases and the indexed repository. Keep
+Package one Helm archive for GitHub Releases, GHCR and the indexed repository. Keep
 development promotion separate from numbered releases.
 
 Move Compose without changing the attached database. Give Kustomize and Helm
@@ -130,9 +130,9 @@ generator and notices available to the build.
    implementation across automatic and manual refresh. Keep archive links relative
    and deploy the exact privately tested site. A dedicated rebuild runs only
    the [catalog checks](contracts/release.md#catalog). Test two versions through
-   both channels. Update the main README for artifact verification, executable
+   all three channels. Update the main README for artifact verification, executable
    installation, local builds, all deployment choices, migration and rollback.
-   Include checkout, tarball, indexed, local image and digest examples in the chart
+   Include checkout, OCI, tarball, indexed, local image and digest examples in the chart
    guide. Follow both guides from clean environments as the acceptance check.
 
 ## Publication readiness
@@ -141,8 +141,8 @@ Document these checks in `README.md` for the repository owner to perform before 
 
 - Main branch protection and restrictions on creating or moving release tags.
 - Access to native AMD64 and ARM64 runners and artifact retention covering the rerun window.
-- GHCR image publication access, GitHub release permissions and Pages configured for workflow deployment.
-- Intended visibility and pull access for the image as soon as it exists.
+- GHCR image and chart publication access, GitHub release permissions and Pages configured for workflow deployment.
+- Intended visibility and pull access for each package as soon as it exists.
 
 Use read-only checks. Record confirmed, missing and unverifiable settings plus
 outstanding owner actions in `tests/release/acceptance.md`. For a package that

@@ -67,8 +67,17 @@ func TestCatalog(t *testing.T) {
 	fixture.Run(t, "helm", "repo", "add", "staged", s.URL)
 	fixture.Run(t, "helm", "repo", "update", "staged")
 	for _, v := range []string{"1.2.9", "1.2.10"} {
-		for _, chart := range []string{"staged/searcharr", filepath.Join(site, "searcharr-"+v+".tgz")} {
-			fixture.Run(t, "helm", "install", "searcharr", chart, "--version", v, "--wait", "--timeout", "3m", "--set-string", "image.repository="+reg+"/searcharr,image.pullPolicy=Never")
+		oci := "oci://" + reg + "/searcharr/helm"
+		dir := t.TempDir()
+		fixture.Run(t, "helm", "pull", "--plain-http", oci, "--version", v, "-d", dir)
+		name := "searcharr-" + v + ".tgz"
+		downloads, err := filepath.Glob(filepath.Join(dir, "*.tgz"))
+		if err != nil || len(downloads) != 1 {
+			t.Fatal("expected one OCI chart", downloads, err)
+		}
+		fixture.Run(t, "cmp", filepath.Join(site, name), downloads[0])
+		for _, chart := range []string{"staged/searcharr", filepath.Join(site, name), oci} {
+			fixture.Run(t, "helm", "install", "searcharr", chart, "--plain-http", "--version", v, "--wait", "--timeout", "3m", "--set-string", "image.repository="+reg+"/searcharr,image.pullPolicy=Never")
 			if id := fixture.Run(t, "kubectl", "exec", "deploy/searcharr", "--", "/searcharr", "--version"); !strings.Contains(id, "searcharr "+v+" (commit "+revision+")") {
 				t.Fatal("installed wrong build", id)
 			}

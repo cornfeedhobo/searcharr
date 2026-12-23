@@ -148,7 +148,8 @@ func (p publisher) retrieve(out, v string, r release, prior string) error {
 	if e := os.WriteFile(path, archive, 0644); e != nil {
 		return e
 	}
-	return validateChart(path, v)
+	_, err := validateChart(path, v)
+	return err
 }
 func (p publisher) catalog(dest string) error {
 	if os.Getenv("GITHUB_REPOSITORY") != repo {

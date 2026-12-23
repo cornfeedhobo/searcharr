@@ -1,7 +1,8 @@
 ## Operator impact
 
 Pull the image from `ghcr.io/cornfeedhobo/searcharr`. Install the chart from
-the [Helm repository](https://cornfeedhobo.github.io/searcharr/) or the
+`oci://ghcr.io/cornfeedhobo/searcharr/helm`, the
+[Helm repository](https://cornfeedhobo.github.io/searcharr/) or the
 `.tgz` attached to this release.
 
 The Compose files moved to `deploy/compose/`. Preserve the old project,

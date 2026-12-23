@@ -24,6 +24,15 @@ for release `searcharr`. Overrides use a reserved `custom-` prefix and an eight-
 
 The numeric chart version selects the matching image tag at
 `ghcr.io/cornfeedhobo/searcharr`. Use the same namespace and Secret as above.
+For a private chart, run `helm registry login ghcr.io` before installing.
+
+```sh
+V=1.2.3
+helm upgrade --install searcharr oci://ghcr.io/cornfeedhobo/searcharr/helm \
+  --version "$V" -n media --wait --timeout 16m
+```
+
+You can also search and install from the indexed repository.
 
 ```sh
 V=1.2.3
@@ -45,10 +54,16 @@ test "$(sha256sum "searcharr-$V.tgz")" = "$(tail -n 1 SHA256SUMS)"
 helm upgrade --install searcharr "./searcharr-$V.tgz" -n media --wait --timeout 16m
 ```
 
-To compare the two downloads after adding the repository, run
-`helm pull searcharr/searcharr --version "$V" --destination indexed`
-in the same directory after creating `indexed/`. Then run
-`cmp "searcharr-$V.tgz" "indexed/searcharr-$V.tgz"`.
+To compare all three downloads, use the verified tarball and indexed repository
+from the steps above. Helm may name the OCI download after the repository.
+
+```sh
+mkdir oci indexed
+helm pull oci://ghcr.io/cornfeedhobo/searcharr/helm --version "$V" -d oci
+helm pull searcharr/searcharr --version "$V" -d indexed
+cmp "searcharr-$V.tgz" oci/*.tgz
+cmp "searcharr-$V.tgz" indexed/*.tgz
+```
 
 ## Images
 

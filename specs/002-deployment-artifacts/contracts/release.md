@@ -35,8 +35,11 @@ For `V=1.2.3` the release `Searcharr v1.2.3` has exactly these attachments.
 | `SHA256SUMS` | Three SHA-256 lines, one per preceding basename. Reject directories, duplicates, omissions, unexpected names and digest failures. Verify in a clean directory before upload and after download. |
 
 Preserve the source chart defaults. Attach the chart archive to the GitHub
-release and use those same bytes for the indexed Helm repository. Publish
-only the container image to GHCR.
+release and use those same bytes for the indexed Helm repository and the
+OCI chart layer. Stage the chart with ORAS using the Helm config and content
+media types. Verify the metadata and layer checksum against the release
+archive, then copy the manifest by digest to `ghcr.io/cornfeedhobo/searcharr/helm:1.2.3`.
+Test a Helm pull and install from that exact path.
 
 ## Event rules
 
@@ -48,7 +51,7 @@ Dereference annotated tags to their source commit. A deleted ref never publishes
 | Event after successful validation | Allowed writes |
 | --- | --- |
 | Push to `refs/heads/main` | Publish `ghcr.io/cornfeedhobo/searcharr:sha-<full-commit>`, stamped `dev`. Promote its digest to `latest` under the serialized tip checks below. |
-| Creation of valid `refs/tags/vV` | Publish image tags `vV` and `V` at one index digest, [GitHub release](https://github.com/cornfeedhobo/searcharr/releases) and refreshed catalog. Never write the image alias `latest`. |
+| Creation of valid `refs/tags/vV` | Publish image tags `vV` and `V` at one index digest, OCI chart `V`, [GitHub release](https://github.com/cornfeedhobo/searcharr/releases) and refreshed catalog. Never write the image alias `latest`. |
 | Dedicated catalog dispatch from trusted main | Rebuild Pages from verified releases only. |
 | All other events | No writes. Reject malformed `v` tags and moved release tags. A branch called `v1.2.3`, ordinary dispatch, fork or pull request has no publication rights. |
 
@@ -71,7 +74,7 @@ this sequence.
    contents write only for release creation, and Pages and ID token write only
    to the deploy job. Keep all write credentials out of untrusted workflows.
 3. Recheck live refs and inspect all fixed targets before the first write.
-   Compare image index digest and chart checksum, release source, notes and files.
+   Compare image and chart manifest digests, release source, notes and files.
    Skip exact matches. Fail closed on conflicts or indeterminate reads.
 4. Copy missing OCI objects by digest and verify tags after each write.
    For main, re-read the tip immediately before promoting `latest`. Skip stale
@@ -119,6 +122,6 @@ absolute or escaping archive links. Deploy the exact tested index, page and
 archives without regeneration. Compare their hashes at handoff. Retain the
 previous site on validation failure.
 
-The release guide must cover initial GHCR image visibility and access,
+The release guide must cover initial GHCR image and chart visibility and access,
 Pages setup, private pulls, verification before executable install,
 supported architectures, tag behavior and the recovery procedure above.

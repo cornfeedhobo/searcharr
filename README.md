@@ -46,8 +46,9 @@ is `searcharr dev (commit unknown)`. Use `make build VERSION=1.2.3 REVISION="$co
 or pass both as Docker build arguments. `make candidate` uses a Buildx container
 builder to export and verify both platforms under `dist/candidate`.
 
-Download the chart tarball from [GitHub Releases](https://github.com/cornfeedhobo/searcharr/releases)
-or use the [Helm repository](https://cornfeedhobo.github.io/searcharr/).
+Install the chart from `oci://ghcr.io/cornfeedhobo/searcharr/helm`, the
+[Helm repository](https://cornfeedhobo.github.io/searcharr/) or the tarball on
+[GitHub Releases](https://github.com/cornfeedhobo/searcharr/releases).
 The [chart guide](deploy/helm/README.md) covers installation and checksum verification.
 
 ## Publishing and recovery
@@ -60,7 +61,7 @@ the next validated main run reconciles the alias.
 Review `.github/release-notes.md` for configuration and search eligibility
 changes before creating an immutable tag such as `v1.2.3`. Use three numeric
 components without leading zeros or suffixes. CI publishes image tags `1.2.3`
-and `v1.2.3`, the GitHub release and the Pages catalog. This leaves the
+and `v1.2.3`, the OCI chart, GitHub release and Pages catalog. This leaves the
 development alias unchanged. Ordinary manual runs, pull requests and other
 branches only validate. Moved or malformed release tags fail.
 
@@ -77,9 +78,9 @@ main. This only reads completed releases and packages and refreshes Pages.
 
 - Protect `main` and restrict release tag creation to maintainers. Block tag moves and deletion.
 - Confirm Linux AMD64 and ARM64 runner availability, with Docker, Chromium and permission to run kind. Allow at least 31 days of artifact retention.
-- Allow Actions to read artifacts, generate notes, create releases and publish the GHCR image. Limit write grants to the relevant jobs.
+- Allow Actions to read artifacts, generate notes, create releases and publish the GHCR image and chart. Limit write grants to the relevant jobs.
 - Select GitHub Actions as the Pages source. Allow the `github-pages` environment to deploy trusted release tags and manual refreshes from main.
-- After first publication, check the visibility and pull permissions of `ghcr.io/cornfeedhobo/searcharr`. For public installs test anonymous pulls. For private installs authenticate Docker to `ghcr.io` with package read access and supply a namespace-local image pull Secret.
+- After first publication, check the visibility and pull permissions of both `ghcr.io/cornfeedhobo/searcharr` and `ghcr.io/cornfeedhobo/searcharr/helm`. For public installs test anonymous pulls. For private installs authenticate Docker and Helm to `ghcr.io` with package read access and supply a namespace-local image pull Secret.
 
 ## Move an existing Compose installation
 

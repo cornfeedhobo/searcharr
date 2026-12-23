@@ -76,7 +76,7 @@ disposable destinations. Compare versions, revisions, checksums and image digest
 
 ### User Story 4 - Find and install an older chart (Priority: P2)
 
-As a cluster operator, I want to find an exact chart version through either
+As a cluster operator, I want to find an exact chart version through any
 distribution channel and see how to reach the service after installation.
 
 **Why this priority** Operators need repeatable installs even after newer releases appear.
@@ -87,7 +87,7 @@ retrieve the older version from all advertised locations.
 **Acceptance Scenarios**
 
 1. **Given** two releases, **when** I browse or search the catalog, **then** both versions are available and the newest download appears first.
-2. **Given** a selected version, **when** I fetch its archive from the release or chart repository, **then** both downloads match the same checksum and default to the same release image.
+2. **Given** a selected version, **when** I fetch its archive from the release, GHCR or chart repository, **then** all three downloads match the same checksum and default to the same release image.
 3. **Given** an incomplete or mislabeled chart, **when** I rebuild the catalog, **then** the previous catalog remains available and the error identifies the affected version.
 
 ### Edge Cases
@@ -114,6 +114,7 @@ For the canonical repository, `V` means the numeric version without the leading
 | Container image | `ghcr.io/cornfeedhobo/searcharr` for Linux AMD64 and ARM64 |
 | Chart archive | `searcharr-1.2.3.tgz` containing chart `searcharr` |
 | Verification file | `SHA256SUMS` covering exactly the two executables and chart archive by filename |
+| OCI chart | `oci://ghcr.io/cornfeedhobo/searcharr/helm` at version `1.2.3` |
 | Indexed chart repository | `https://cornfeedhobo.github.io/searcharr/` with `index.yaml` and versioned archives |
 
 - **FR-001** Each release MUST provide the four named files and both image platforms above. The downloadable executables MUST match those shipped in the corresponding images. Verify all three checksums before publishing the release.
@@ -137,14 +138,14 @@ For the canonical repository, `V` means the numeric version without the leading
 | Event | Permitted publication |
 | --- | --- |
 | Push to `main` | Publish the immutable `sha-<full-commit-sha>` image. Serialize `latest` promotion and check the live `main` tip immediately before the write, including reruns. Skip stale candidates. Verify the digest and recheck the tip afterward. Report concurrent changes for reconciliation by the next eligible validated run. |
-| Push of a new valid release tag | For `v1.2.3`, image tags `v1.2.3` and `1.2.3` on one digest, GitHub release and updated chart repository |
+| Push of a new valid release tag | For `v1.2.3`, image tags `v1.2.3` and `1.2.3` on one digest, OCI chart `1.2.3`, GitHub release and updated chart repository |
 | Pull request, other branch, ordinary manual run, deleted ref or other tag | Validation only. Reject malformed release tags. |
 | Dedicated manual catalog rebuild | Refresh the chart repository from existing published charts only |
 
 - **FR-012** New image and release publication MUST require passing application and end-to-end checks, verification of each executable’s target architecture, version output, Compose validation, base and overlay rendering, strict chart validation and rendering, and confirmation that the packaged chart selects the intended image. Test with synthetic credentials, isolated storage and simulated media apps. Failed pre-publication checks MUST leave published artifacts unchanged. Both automatic and manual catalog updates MUST verify catalog completeness, published chart metadata, archive checksums, rendering, repository search, downloads and installation before replacing the site. A dedicated manual rebuild uses only previously published artifacts, requires no application regression run, native binary verification, image rebuild or deployment package suite, and MUST have no registry or release write permission.
 - **FR-013** Release versions MUST remain fixed. Use a new tag for changed contents. The release notes MUST identify configuration changes and any effect on search eligibility. Partial failures MUST identify unfinished destinations and support completing publication with the original artifacts.
 - **FR-014** The chart repository MUST preserve every valid published numeric chart version. Validate chart name and version against the release tag before updating the index. The landing page MUST show repository setup and search instructions, installation guide, index, release notes and direct downloads in descending version order.
-- **FR-015** The project deployment guide MUST list artifact locations, verification and executable installation steps, tag behavior, first-publication package visibility, local builds, and all three deployment methods. The chart guide MUST cover checkout, tarball and indexed installs, existing secrets, local images and digest pins. Document how to back up the database, stop the old instance before switching, check readiness and roll back with compatible data and its matching secret.
+- **FR-015** The project deployment guide MUST list artifact locations, verification and executable installation steps, tag behavior, first-publication package visibility, local builds, and all three deployment methods. The chart guide MUST cover checkout, OCI, tarball and indexed installs, existing secrets, local images and digest pins. Document how to back up the database, stop the old instance before switching, check readiness and roll back with compatible data and its matching secret.
 
 ### Key Entities
 
@@ -159,7 +160,7 @@ For the canonical repository, `V` means the numeric version without the leading
 
 - **SC-001** An operator following only the release guide can verify and identify the build on both supported architectures before entering credentials. All modified test downloads fail verification.
 - **SC-002** All three deployment methods pass a fresh install and a replacement with one active scheduler, zero lost saved records and zero credentials disclosed in distributed files or diagnostic output.
-- **SC-003** Every tested release has four downloadable files, matching build identities across both architectures and identical chart bytes at both download locations.
+- **SC-003** Every tested release has four downloadable files, matching build identities across both architectures and identical chart bytes at all three download locations.
 - **SC-004** Across the publication matrix, failed pre-publication validation and ineligible events produce zero changes to published artifacts. Interrupted publication preserves all completed immutable artifacts and can resume using the original verified inputs. Replaying an older run never moves the development default backward.
 - **SC-005** After two releases and a catalog rebuild, an operator can locate, verify and install either version from either chart channel using only the published instructions.
 

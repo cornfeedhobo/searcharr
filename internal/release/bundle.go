@@ -13,9 +13,9 @@ import (
 )
 
 type bundle struct {
-	Run, Ref, Revision, Version, Image, Notes string
-	ArtifactID, ArtifactDigest                string
-	Hashes                                    map[string]string
+	Run, Ref, Revision, Version, Image, Chart, Notes string
+	ArtifactID, ArtifactDigest                       string
+	Hashes                                           map[string]string
 }
 
 func inventory(dir string) (map[string]string, error) {
@@ -70,7 +70,8 @@ func identify(dir, v, rev string) (bundle, error) {
 		return b, e
 	}
 	if lane == "release" {
-		if e = validateChart(filepath.Join(dir, "files", assets(v)[2]), v); e != nil {
+		b.Chart, e = verifyChart(dir, v)
+		if e != nil {
 			return b, e
 		}
 		files := filepath.Join(dir, "files")

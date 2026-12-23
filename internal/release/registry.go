@@ -18,7 +18,8 @@ func (p publisher) targets(b bundle) []target {
 	image.ref = p.registry + ":" + b.Version
 	tag := image
 	tag.ref = p.registry + ":v" + b.Version
-	return []target{image, tag}
+	chart := target{p.registry + "/helm:" + b.Version, filepath.Join(p.dir, "chart"), b.Chart}
+	return []target{image, tag, chart}
 }
 func (p publisher) resolve(ref string) (string, error) {
 	args := []string{"resolve", ref}

@@ -9,7 +9,7 @@ import (
 func TestPackageMetadata(t *testing.T) {
 	ok := "name: searcharr\nversion: 1.2.3\nappVersion: 1.2.3\n"
 	for _, s := range []string{ok, "", strings.Replace(ok, "searcharr", "other", 1), strings.Replace(ok, "1.2.3", "1.2.4", 1), strings.ReplaceAll(ok, "appVersion: 1.2.3", "appVersion: latest")} {
-		if e := metadata([]byte(s), "1.2.3"); (e == nil) != (s == ok) {
+		if _, e := metadata([]byte(s), "1.2.3"); (e == nil) != (s == ok) {
 			t.Error(s, e)
 		}
 	}

@@ -46,7 +46,7 @@ Test the actual artifacts on native Linux AMD64 and ARM64 runners.
 
 ## Keep chart downloads identical
 
-**Decision** Package once. Attach the archive and its checksum to the GitHub release. Verify and reuse those bytes for the [repository index](https://helm.sh/docs/helm/helm_repo_index/). Test both install paths with Helm.
+**Decision** Package once. Attach the archive and its checksum to the GitHub release. Verify and reuse those bytes for the [repository index](https://helm.sh/docs/helm/helm_repo_index/). Use ORAS to publish the same bytes at `ghcr.io/cornfeedhobo/searcharr/helm`. Helm push would append the chart name to that path. Test all three install paths with Helm.
 
 **Rationale** A release already contains the versioned chart and checksum. The catalog can rebuild from releases without registry credentials. Repackaging from a checkout can change archive bytes and lose older versions.
 
