@@ -83,7 +83,7 @@ Default to ClusterIP port 8000 targeting the named `http` container port 8000.
 No database, volumes, RBAC, namespace creation or Secret ownership.
 
 Reference the namespace-local `searcharr` Secret with required `DATABASE_URL`
-and `AUTH_PASSWORD` keys and optional `SECRET_KEY`. Missing required values
+and `AUTH_PASSWORD` keys and optional `SECRET_KEY` and `FORWARDED_ALLOW_TOKEN`. Missing required values
 must prevent readiness. Deleting either package leaves credentials and data intact.
 
 **Kustomize** Render `deploy/kustomize` directly into `default` with image

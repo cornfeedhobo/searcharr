@@ -18,6 +18,7 @@ type settings struct {
 	MaxLogs, Retention                 int
 	Secure                             bool
 	Proxies                            []netip.Prefix
+	ProxyToken                         string
 }
 
 func env(k, d string) string {
@@ -66,6 +67,12 @@ func config() (settings, error) {
 	}
 	if c.Secure, e = strconv.ParseBool(env("COOKIE_SECURE", "false")); e != nil {
 		return c, bad
+	}
+	c.ProxyToken = os.Getenv("FORWARDED_ALLOW_TOKEN")
+	for _, ch := range c.ProxyToken {
+		if ch < '!' || ch > '~' || ch == ',' {
+			return c, errors.New("invalid FORWARDED_ALLOW_TOKEN")
+		}
 	}
 	for _, s := range strings.Split(env("FORWARDED_ALLOW_IPS", "127.0.0.1"), ",") {
 		s = strings.TrimSpace(s)

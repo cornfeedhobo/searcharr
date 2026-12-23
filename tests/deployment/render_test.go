@@ -29,6 +29,7 @@ func TestRender(t *testing.T) {
 	contains(t, local, "namespace: searcharr-demo", "searcharr:local", "Never")
 	for _, s := range []string{base, local, chart("searcharr")} {
 		contains(t, s, "kind: Deployment", "kind: Service", "Recreate", "readOnlyRootFilesystem: true", "allowPrivilegeEscalation: false", "RuntimeDefault", "runAsNonRoot: true", "65532", "ALL", "automountServiceAccountToken: false", "660", "900", "/api/health", "--healthcheck", "DATABASE_URL", "AUTH_PASSWORD", "SECRET_KEY", "optional: true", "8000")
+		contains(t, s, "key: FORWARDED_ALLOW_TOKEN")
 		if strings.Count(s, "kind: ") != 2 || strings.Contains(s, "kind: Secret") {
 			t.Fatal("unexpected resources")
 		}

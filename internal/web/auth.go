@@ -26,46 +26,36 @@ type auth struct {
 	bad map[string]attempts
 }
 
-func (s *Server) client(r *http.Request) (string, string) {
+func (s *Server) trustedProxy(ip netip.Addr) bool {
+	for _, p := range s.Proxies {
+		if p.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+func (s *Server) clientIP(r *http.Request) string {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	ip, _ := netip.ParseAddr(host)
-	scheme := "http"
-	if r.TLS != nil {
-		scheme = "https"
-	}
-	for _, p := range s.Proxies {
-		if !p.Contains(ip) {
-			continue
+	if !s.trustedProxy(ip) {
+		tokens := r.Header.Values("X-Forwarded-Token")
+		if s.ProxyToken == "" || len(tokens) != 1 || !hmac.Equal([]byte(tokens[0]), []byte(s.ProxyToken)) {
+			return host
 		}
-		if v := r.Header.Get("X-Forwarded-Proto"); v == "https" || v == "http" {
-			scheme = v
-		}
-		parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
-		for j := len(parts) - 1; j >= 0; j-- {
-			a, e := netip.ParseAddr(strings.TrimSpace(parts[j]))
-			if e != nil {
-				break
-			}
-			host = a.String()
-			trusted := false
-			for _, prefix := range s.Proxies {
-				trusted = trusted || prefix.Contains(a)
-			}
-			if !trusted {
-				break
-			}
-		}
-		break
 	}
-	return host, scheme
-}
-func (s *Server) origin(r *http.Request) bool {
-	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
-		return false
+	// The token authenticates only the immediate peer.
+	parts := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(parts) - 1; i >= 0; i-- {
+		addr, err := netip.ParseAddr(strings.TrimSpace(parts[i]))
+		if err != nil {
+			break
+		}
+		host = addr.String()
+		if !s.trustedProxy(addr) {
+			break
+		}
 	}
-	_, scheme := s.client(r)
-	o := r.Header.Get("Origin")
-	return o == "" || strings.EqualFold(o, scheme+"://"+r.Host)
+	return host
 }
 func local(path string) string {
 	u, e := url.Parse(path)
@@ -157,7 +147,7 @@ func (s *Server) allow(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
-	ip, _ := s.client(r)
+	ip := s.clientIP(r)
 	now := s.Now()
 	s.mu.Lock()
 	a := s.bad[ip]

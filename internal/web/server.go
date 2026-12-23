@@ -20,6 +20,7 @@ type Config struct {
 	User, Password, Version string
 	Secure                  bool
 	Proxies                 []netip.Prefix
+	ProxyToken              string
 	Zone                    *time.Location
 	Retention               int
 	Now                     func() time.Time
@@ -30,6 +31,7 @@ type Server struct {
 	DB      *store.DB
 	Config
 	auth
+	csrf   http.CrossOriginProtection
 	edits  sync.Mutex
 	Jobs   *search.Manager
 	ctx    context.Context
@@ -89,7 +91,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if r.Method != "GET" && r.Method != "HEAD" && !s.origin(r) {
+	if s.csrf.Check(r) != nil {
 		fail(w, 403, "invalid origin")
 		return
 	}

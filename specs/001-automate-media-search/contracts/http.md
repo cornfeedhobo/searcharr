@@ -32,11 +32,15 @@ readiness after storage recovery. Losing the ownership session requires shutdown
   targeting login and return to the local page, using `HX-Current-URL` for API polls.
   Reject external, double-slash, slash-backslash and control-character destinations,
   falling back to `/`.
-- Check unsafe methods before authentication, including login and logout. When
-  `Sec-Fetch-Site` exists, allow only `same-origin` or `none`. Otherwise compare any
-  Origin to request scheme and host including port. Reject null or mismatched origins
-  with 403. Allow clients omitting both headers. Honor forwarded scheme and client
-  address only from configured trusted proxies.
+- Apply Go's `http.CrossOriginProtection` before authentication, including login
+  and logout. For unsafe methods, accept `Sec-Fetch-Site` values `same-origin` or
+  `none`. If absent, compare the Origin host and port to Host, ignoring scheme.
+  Allow clients omitting both headers. Return 403 on failure.
+- Use `X-Forwarded-For` only for login throttling. Trust the immediate peer if
+  it matches `FORWARDED_ALLOW_IPS` or supplies a single `X-Forwarded-Token`
+  matching a configured nonempty `FORWARDED_ALLOW_TOKEN`. Walk right to left
+  through trusted proxy IPs and stop at the first untrusted or invalid address.
+  Otherwise use the connection peer.
 - Login form fields are `username,password,next=/,remember=false`. Compare plain secrets
   in constant time or verify bcrypt ($2a$, $2b$, $2y$, first 72 bytes). Malformed hashes
   fail startup. Invalid login attempts return generic 401. After five failures from one address, throttle

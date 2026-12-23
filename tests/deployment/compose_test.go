@@ -23,6 +23,7 @@ func composeEnv(t *testing.T) {
 }
 func TestComposeConfig(t *testing.T) {
 	composeEnv(t)
+	t.Setenv("FORWARDED_ALLOW_TOKEN", "synthetic-token")
 	args := []string{"compose", "--env-file", "/dev/null", "-f", composeFile, "config", "--format", "json"}
 	for _, k := range []string{"AUTH_PASSWORD", "POSTGRES_PASSWORD"} {
 		t.Run(k, func(t *testing.T) {
@@ -48,6 +49,9 @@ func TestComposeConfig(t *testing.T) {
 		t.Fatal("compose defaults")
 	}
 	contains(t, raw, "--healthcheck", "127.0.0.1", "service_healthy", "pg_isready", "no-new-privileges", "ALL", "postgres:17-alpine")
+	if config.Services["searcharr"].Environment["FORWARDED_ALLOW_TOKEN"] != "synthetic-token" {
+		t.Fatal("missing proxy token")
+	}
 	guide, e := os.ReadFile(filepath.Join(fixture.Root(), "specs/002-deployment-artifacts/quickstart.md"))
 	if e != nil {
 		t.Fatal(e)

@@ -2,8 +2,9 @@
 
 Use one release per PostgreSQL 17 database. The database and credentials
 belong to the operator. Create the namespace first. Prepare a private file
-containing one unquoted `KEY=value` per line for `DATABASE_URL` and `AUTH_PASSWORD` and, if used, the stable
-`SECRET_KEY`. Keep it outside the checkout. Back up that key separately.
+containing one unquoted `KEY=value` per line for `DATABASE_URL` and `AUTH_PASSWORD`.
+Optional keys are `SECRET_KEY` and [`FORWARDED_ALLOW_TOKEN`](../../README.md#reverse-proxies).
+Keep the file outside the checkout. Back up `SECRET_KEY` separately.
 
 ```sh
 kubectl -n media create secret generic searcharr --from-env-file=/private/searcharr.env

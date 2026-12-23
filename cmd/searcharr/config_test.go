@@ -7,7 +7,7 @@ import (
 )
 
 func TestConfig(t *testing.T) {
-	for _, k := range []string{"AUTH_USERNAME", "AUTH_PASSWORD", "SECRET_KEY", "TZ", "COOKIE_SECURE", "FORWARDED_ALLOW_IPS", "LOG_LEVEL", "MAX_LOG_ENTRIES", "HISTORY_RETENTION_DAYS"} {
+	for _, k := range []string{"AUTH_USERNAME", "AUTH_PASSWORD", "SECRET_KEY", "TZ", "COOKIE_SECURE", "FORWARDED_ALLOW_IPS", "FORWARDED_ALLOW_TOKEN", "LOG_LEVEL", "MAX_LOG_ENTRIES", "HISTORY_RETENTION_DAYS"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("DATABASE_URL", "postgres:///local")
@@ -29,10 +29,14 @@ func TestConfig(t *testing.T) {
 	}
 	t.Setenv("AUTH_PASSWORD", "example")
 	c, e := config()
-	if e != nil || c.User != "admin" || c.Zone.String() != "Europe/Berlin" || c.Retention != 365 || c.MaxLogs != 10000 || c.Level != "INFO" || c.Secure || len(c.Proxies) != 1 {
+	if e != nil || c.User != "admin" || c.Zone.String() != "Europe/Berlin" || c.Retention != 365 || c.MaxLogs != 10000 || c.Level != "INFO" || c.Secure || len(c.Proxies) != 1 || c.ProxyToken != "" {
 		t.Fatal("defaults", e)
 	}
-	for k, v := range map[string]string{"DATABASE_URL": "file.db", "TZ": "missing/zone", "MAX_LOG_ENTRIES": "-1", "FORWARDED_ALLOW_IPS": "*", "COOKIE_SECURE": "maybe", "LOG_LEVEL": "invalid", "HISTORY_RETENTION_DAYS": "-1"} {
+	t.Setenv("FORWARDED_ALLOW_TOKEN", "proxy-secret")
+	if c, err := config(); err != nil || c.ProxyToken != "proxy-secret" {
+		t.Fatal("proxy token", err)
+	}
+	for k, v := range map[string]string{"DATABASE_URL": "file.db", "TZ": "missing/zone", "MAX_LOG_ENTRIES": "-1", "FORWARDED_ALLOW_IPS": "*", "FORWARDED_ALLOW_TOKEN": "invalid,token", "COOKIE_SECURE": "maybe", "LOG_LEVEL": "invalid", "HISTORY_RETENTION_DAYS": "-1"} {
 		t.Run(k, func(t *testing.T) {
 			t.Setenv(k, v)
 			if _, e := config(); e == nil {

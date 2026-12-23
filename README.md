@@ -218,7 +218,8 @@ binary listens on port 8000 on all interfaces. Restrict direct access.
 | `AUTH_USERNAME`, `AUTH_PASSWORD` | `admin` and a required password. Plain text or a bcrypt hash with prefix `$2a$`, `$2b$` or `$2y$`. Bcrypt uses the first 72 bytes. Single-quote hashes in Compose env files. |
 | `SECRET_KEY` | Optional high-entropy value. Keep it stable and back it up separately. |
 | `COOKIE_SECURE` | `false` for local HTTP. Set `true` behind HTTPS. |
-| `FORWARDED_ALLOW_IPS` | `127.0.0.1`. Comma-separated trusted IPs and CIDRs for forwarded scheme and client IP. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1`. Comma-separated proxy IPs and CIDRs trusted for `X-Forwarded-For`. |
+| `FORWARDED_ALLOW_TOKEN` | Unset. Optional shared secret for proxies with changing IPs. |
 | `TZ` | `Europe/Berlin` for quiet hours. Browser timestamps use local time. |
 | `LOG_LEVEL`, `MAX_LOG_ENTRIES` | `INFO` and 10,000 stored events. |
 | `HISTORY_RETENTION_DAYS` | 365 days. Zero disables age-based pruning. Open work and current previews are protected. |
@@ -233,6 +234,20 @@ Without `SECRET_KEY`, PostgreSQL holds generated encryption and signing keys,
 so a database backup also contains the means to decrypt API keys. Adding an
 external secret re-encrypts stored keys in one transaction and revokes sessions.
 A subsequent missing or different secret prevents startup.
+
+## Reverse proxies
+
+Preserve `Host` including the port, set `COOKIE_SECURE=true` for HTTPS and
+disable buffering for `/api/activity/stream`. Browser origin checks work
+without a proxy allowlist or `X-Forwarded-Proto`.
+
+By default, clients behind an untrusted proxy share its login rate limit.
+For per-client limits, have the proxy overwrite `X-Forwarded-For` with the
+client IP it observes. Either list the proxy in `FORWARDED_ALLOW_IPS` or set
+`FORWARDED_ALLOW_TOKEN` to a separate random secret (e.g. `openssl rand -hex 32`)
+and have the proxy overwrite `X-Forwarded-Token` with that value. Keep the
+token out of logs and browser requests and protect the proxy-to-app connection.
+The token only authenticates the immediate proxy. Users still sign in normally.
 
 ## Operate safely
 
@@ -263,8 +278,7 @@ A query outage returns 503 with `storage_unavailable` and refuses writes.
 Readiness recovers after queries work again. Losing the ownership connection
 shuts down the process. A media app outage affects its connection status only.
 
-Preserve Host at the proxy, overwrite forwarded headers and disable buffering for
-`/api/activity/stream`. Allow at least five minutes plus network margin for import
+Allow at least five minutes plus network margin for import
 requests, including the two-minute slot wait and two-minute probe. Allow eleven
 minutes of termination grace for long release searches.
 

@@ -71,3 +71,9 @@ spec:
                   name: searcharr
                   key: SECRET_KEY
                   optional: true
+            - name: FORWARDED_ALLOW_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: searcharr
+                  key: FORWARDED_ALLOW_TOKEN
+                  optional: true
