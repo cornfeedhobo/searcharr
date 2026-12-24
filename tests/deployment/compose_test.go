@@ -17,6 +17,7 @@ import (
 const composeFile = "deploy/compose/compose.yaml"
 
 func composeEnv(t *testing.T) {
+	t.Setenv("AUTH_DISABLED", "")
 	t.Setenv("AUTH_PASSWORD", "synthetic-login")
 	t.Setenv("POSTGRES_PASSWORD", "synthetic-db")
 	t.Setenv("SECRET_KEY", "synthetic-external-key")
@@ -25,16 +26,14 @@ func TestComposeConfig(t *testing.T) {
 	composeEnv(t)
 	t.Setenv("FORWARDED_ALLOW_TOKEN", "synthetic-token")
 	args := []string{"compose", "--env-file", "/dev/null", "-f", composeFile, "config", "--format", "json"}
-	for _, k := range []string{"AUTH_PASSWORD", "POSTGRES_PASSWORD"} {
-		t.Run(k, func(t *testing.T) {
-			t.Setenv(k, "")
-			c := exec.Command("docker", args...)
-			c.Dir = fixture.Root()
-			if c.Run() == nil {
-				t.Fatal("missing password")
-			}
-		})
-	}
+	t.Run("POSTGRES_PASSWORD", func(t *testing.T) {
+		t.Setenv("POSTGRES_PASSWORD", "")
+		c := exec.Command("docker", args...)
+		c.Dir = fixture.Root()
+		if c.Run() == nil {
+			t.Fatal("missing database password")
+		}
+	})
 	t.Setenv("COMPOSE_PROJECT_NAME", "")
 	raw := fixture.Run(t, "docker", args...)
 	var config struct {
@@ -51,6 +50,14 @@ func TestComposeConfig(t *testing.T) {
 	contains(t, raw, "--healthcheck", "127.0.0.1", "service_healthy", "pg_isready", "no-new-privileges", "ALL", "postgres:17-alpine")
 	if config.Services["searcharr"].Environment["FORWARDED_ALLOW_TOKEN"] != "synthetic-token" {
 		t.Fatal("missing proxy token")
+	}
+	if config.Services["searcharr"].Environment["AUTH_DISABLED"] != "false" {
+		t.Fatal("login should default to enabled")
+	}
+	t.Setenv("AUTH_DISABLED", "true")
+	t.Setenv("AUTH_PASSWORD", "")
+	if json.Unmarshal([]byte(fixture.Run(t, "docker", args...)), &config) != nil || config.Services["searcharr"].Environment["AUTH_DISABLED"] != "true" {
+		t.Fatal("cannot disable login without a password")
 	}
 	guide, e := os.ReadFile(filepath.Join(fixture.Root(), "specs/002-deployment-artifacts/quickstart.md"))
 	if e != nil {

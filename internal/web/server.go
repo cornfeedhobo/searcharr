@@ -4,9 +4,11 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"github.com/cornfeedhobo/searcharr/internal/arr"
 	"github.com/cornfeedhobo/searcharr/internal/imports"
 	"github.com/cornfeedhobo/searcharr/internal/search"
 	"github.com/cornfeedhobo/searcharr/internal/store"
+	"html/template"
 	"net/http"
 	"net/netip"
 	"sync"
@@ -18,7 +20,7 @@ var schema []byte
 
 type Config struct {
 	User, Password, Version string
-	Secure                  bool
+	AuthDisabled, Secure    bool
 	Proxies                 []netip.Prefix
 	ProxyToken              string
 	Zone                    *time.Location
@@ -31,11 +33,12 @@ type Server struct {
 	DB      *store.DB
 	Config
 	auth
-	csrf   http.CrossOriginProtection
-	edits  sync.Mutex
-	Jobs   *search.Manager
-	ctx    context.Context
-	cancel context.CancelFunc
+	templates *template.Template
+	csrf      http.CrossOriginProtection
+	edits     sync.Mutex
+	Jobs      *search.Manager
+	ctx       context.Context
+	cancel    context.CancelFunc
 }
 
 func New(db *store.DB, c Config) *Server {
@@ -50,24 +53,46 @@ func New(db *store.DB, c Config) *Server {
 	}
 	s := &Server{ServeMux: http.NewServeMux(), DB: db, Config: c}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
-	s.bad = map[string]attempts{}
+	s.templates = template.Must(template.New("").Funcs(template.FuncMap{
+		"json":        store.Marshal,
+		"authEnabled": func() bool { return !c.AuthDisabled },
+	}).ParseFS(files, "templates/*"))
 	s.Jobs = search.New(db, c.Zone, c.Now)
 	s.routes()
 	s.importRoutes()
-	s.HandleFunc("GET /openapi.json", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write(schema)
-	})
-	s.HandleFunc("GET /api/docs", func(w http.ResponseWriter, r *http.Request) {
-		var spec struct {
-			Paths map[string]map[string]struct{ Summary string }
+	var spec arr.Object
+	err := json.Unmarshal(schema, &spec)
+	if err == nil && c.AuthDisabled {
+		paths := spec.Obj("paths")
+		delete(paths, "/login")
+		delete(paths, "/logout")
+		if c.ProxyToken == "" {
+			delete(spec, "security")
+			delete(spec.Obj("components"), "securitySchemes")
+		} else {
+			spec["security"] = []arr.Object{{"proxyToken": []string{}}}
+			spec.Obj("components")["securitySchemes"] = arr.Object{
+				"proxyToken": arr.Object{
+					"type": "apiKey", "in": "header", "name": "X-Forwarded-Token",
+					"description": "Injected by the authenticating proxy. Keep this secret out of browser clients.",
+				},
+			}
+			delete(paths.Obj("/static/{asset}").Obj("get"), "security")
 		}
-		if json.Unmarshal(schema, &spec) != nil {
+	}
+	docs := func(w http.ResponseWriter, r *http.Request) {
+		if err != nil {
 			fail(w, 500, "invalid schema")
 			return
 		}
-		page(w, "docs.html", spec.Paths)
-	})
+		if r.URL.Path == "/openapi.json" {
+			respond(w, 200, spec)
+			return
+		}
+		s.page(w, "docs.html", spec.Obj("paths"))
+	}
+	s.HandleFunc("GET /openapi.json", docs)
+	s.HandleFunc("GET /api/docs", docs)
 	s.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		v := map[string]string{"status": "ok", "app": "Searcharr", "version": c.Version}
 		code := 200

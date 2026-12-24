@@ -24,6 +24,16 @@ readiness after storage recovery. Losing the ownership session requires shutdown
 
 ## Access and sessions
 
+Built-in login is enabled by default. With `AUTH_DISABLED=true`, the proxy
+handles login. Searcharr skips cookies and retains origin and storage checks.
+If `FORWARDED_ALLOW_TOKEN` is nonempty, require exactly one matching
+`X-Forwarded-Token` header even from trusted IPs. Return 403 on failure.
+Exempt only `HEAD /login` and `GET` or `HEAD /api/health`. An unset or empty
+token permits direct access, including live streams.
+`HEAD /login` still returns 200 for liveness, `GET /login` redirects to `/`,
+and the login and logout POST handlers are disabled. The session rules below
+apply only with built-in login.
+
 - Public access covers `GET /api/health`,
   static assets under `/static/` and `GET /login` and `POST /login`. All other routes require login,
   including `/api/docs`, `/openapi.json` and the live stream.
@@ -158,8 +168,8 @@ Search skills are search_missing and search_upgrades.
 - `GET /activity/stream?debug=false` sends new JSON events as text/event-stream.
   Disable caching and proxy buffering. Send an idle comment every 30 seconds.
   Drop overflow per slow viewer after 500 queued events. Release on disconnect or
-  shutdown. Close live streams on session expiry or revocation, even with a
-  remember token. Require authentication on reconnect. Retrieve historical
+  shutdown. With built-in login, close live streams on session expiry or revocation,
+  even with a remember token. Require authentication on reconnect. Retrieve historical
   entries separately.
 - `GET /checked-search.csv` uses the decision filters without pagination. Download
   UTF-8 checked-search.csv. Prefix cells starting with =, +, -, @, tab or carriage

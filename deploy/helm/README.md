@@ -6,6 +6,12 @@ containing one unquoted `KEY=value` per line for `DATABASE_URL` and `AUTH_PASSWO
 Optional keys are `SECRET_KEY` and [`FORWARDED_ALLOW_TOKEN`](../../README.md#reverse-proxies).
 Keep the file outside the checkout. Back up `SECRET_KEY` separately.
 
+If Authentik protects every route, use `--set config.AUTH_DISABLED=true` and
+omit `AUTH_PASSWORD`. To block direct requests, put `FORWARDED_ALLOW_TOKEN` in
+the existing Secret and have the proxy overwrite `X-Forwarded-Token` with that
+value after login. If the key is missing or empty, anyone who can reach the
+Service or pod has full access.
+
 ```sh
 kubectl -n media create secret generic searcharr --from-env-file=/private/searcharr.env
 helm upgrade --install searcharr deploy/helm -n media --wait --timeout 16m

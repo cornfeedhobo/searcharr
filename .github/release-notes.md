@@ -5,9 +5,15 @@ Pull the image from `ghcr.io/cornfeedhobo/searcharr`. Install the chart from
 [Helm repository](https://cornfeedhobo.github.io/searcharr/) or the
 `.tgz` attached to this release.
 
-The Compose files moved to `deploy/compose/`. Preserve the old project,
-PostgreSQL volume and private environment. Follow the [move procedure](https://github.com/cornfeedhobo/searcharr#move-an-existing-compose-installation)
-before startup. Kubernetes installs require an existing database and Secret.
+Built-in login stays enabled by default. Behind Authentik or another
+[authenticating proxy](https://github.com/cornfeedhobo/searcharr#reverse-proxies),
+set `AUTH_DISABLED=true` (Helm `config.AUTH_DISABLED=true`) and omit
+`AUTH_PASSWORD`. Compose now checks the password at application startup.
+
+To block direct access with login disabled, set `FORWARDED_ALLOW_TOKEN` and
+have the proxy overwrite `X-Forwarded-Token` after login. Only health probes
+are exempt, even for trusted proxy IPs. **If the token is unset or empty,
+anyone who can reach Searcharr has full access.**
 
 Database schema, application configuration defaults and search eligibility are
 unchanged. Stop the previous scheduler before switching deployments. Review

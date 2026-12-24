@@ -26,7 +26,7 @@ func (s *Server) imports(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	path := r.URL.Path
 	if path == "/imports" {
-		page(w, "imports.html", nil)
+		s.page(w, "imports.html", nil)
 		return
 	}
 	if path == "/api/imports" || path == "/api/imports/count" {

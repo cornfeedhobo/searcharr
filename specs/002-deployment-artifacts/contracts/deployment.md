@@ -29,7 +29,8 @@ process and the runtime restarts it. Allow cold startup before enforcing livenes
   no privilege escalation and at least 660 seconds from SIGTERM to forced termination.
   Keep PostgreSQL storage writable. No media or download mounts.
 - Preserve the [configuration defaults](../../../README.md#run-from-source).
-  Require a database and nonempty authentication password. Keep an external
+  Require a database. Require a nonempty `AUTH_PASSWORD` unless the operator
+  sets `AUTH_DISABLED=true` behind an authenticating proxy. Keep an external
   `SECRET_KEY` stable when present. A previously required key cannot be omitted.
 - Never embed credentials in distributed artifacts, example values or test evidence.
   Keep private environment files outside the build context and out of version control.
@@ -41,8 +42,9 @@ Move the root files together into `deploy/compose/`. Default project `searcharr`
 builds service `searcharr` from `../..`, publishes `127.0.0.1:8000:8000` and waits
 for `db` to pass `pg_isready`. Use `restart: unless-stopped` on both services
 and `stop_grace_period: 11m` on the app. Preserve `postgres:17-alpine`, user and
-database `searcharr`, and `data:/var/lib/postgresql/data`. Require `AUTH_PASSWORD`
-and a URL-safe `POSTGRES_PASSWORD` at interpolation. Keep the private `.env` ignored.
+database `searcharr`, and `data:/var/lib/postgresql/data`. Require a URL-safe
+`POSTGRES_PASSWORD` at interpolation. Searcharr validates `AUTH_PASSWORD` at
+startup according to `AUTH_DISABLED`. Keep the private `.env` ignored.
 
 Document a published-image override for service `searcharr` using the
 [release image](release.md), an explicit pull and `up --no-build` with the same
@@ -83,7 +85,8 @@ Default to ClusterIP port 8000 targeting the named `http` container port 8000.
 No database, volumes, RBAC, namespace creation or Secret ownership.
 
 Reference the namespace-local `searcharr` Secret with required `DATABASE_URL`
-and `AUTH_PASSWORD` keys and optional `SECRET_KEY` and `FORWARDED_ALLOW_TOKEN`. Missing required values
+and optional `SECRET_KEY` and `FORWARDED_ALLOW_TOKEN`. Require `AUTH_PASSWORD`
+when built-in login is enabled. Missing required values
 must prevent readiness. Deleting either package leaves credentials and data intact.
 
 **Kustomize** Render `deploy/kustomize` directly into `default` with image

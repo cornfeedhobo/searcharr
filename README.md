@@ -33,7 +33,8 @@ docker run --rm "$image" --version
 Check the reported version and full commit against the tag before supplying
 credentials. Use the [standalone settings](#run-from-source) with PostgreSQL 17.
 For the image, pass a private environment file with `DATABASE_URL` and
-`AUTH_PASSWORD`, plus any external `SECRET_KEY`.
+`AUTH_PASSWORD`, plus any external `SECRET_KEY`. If a proxy handles login,
+see [Reverse proxies](#reverse-proxies) to disable built-in authentication.
 
 ```sh
 docker run --env-file /private/searcharr.env --read-only --cap-drop ALL \
@@ -141,9 +142,10 @@ project, compatible database and matching key. See [recovery](#cutover-and-rollb
 ## Start with Compose
 
 For a fresh installation, `cd deploy/compose`. Copy `.env.example` to `.env` and restrict it to the service owner. Set
-`AUTH_PASSWORD` and `POSTGRES_PASSWORD` to different random values. Use a URL-safe
-database password. Set a persistent `SECRET_KEY` before the first start if you
-keep secrets outside PostgreSQL.
+`AUTH_PASSWORD` and `POSTGRES_PASSWORD` to different random values. You can omit
+`AUTH_PASSWORD` [behind an authenticating proxy](#reverse-proxies) with
+`AUTH_DISABLED=true`. Use a URL-safe database password. Set a persistent
+`SECRET_KEY` before the first start if you keep secrets outside PostgreSQL.
 
 ```sh
 docker compose up --build --wait
@@ -207,26 +209,27 @@ go generate ./internal/web
 go build -tags timetzdata -o searcharr ./cmd/searcharr
 ```
 
-Set `DATABASE_URL` to a dedicated PostgreSQL database and `AUTH_PASSWORD` in
-the process environment, then run `./searcharr`. See [.env.example](deploy/compose/.env.example)
+Set `DATABASE_URL` to a dedicated PostgreSQL database. Set `AUTH_PASSWORD` unless
+you [disable built-in login](#reverse-proxies), then run `./searcharr`. See [.env.example](deploy/compose/.env.example)
 for a remote DSN with verified TLS. The role must own the schema and be able
 to apply migrations. Compose supplies its own internal DSN. The standalone
 binary listens on port 8000 on all interfaces. Restrict direct access.
 
 | Setting | Default and use |
 | --- | --- |
-| `AUTH_USERNAME`, `AUTH_PASSWORD` | `admin` and a required password. Plain text or a bcrypt hash with prefix `$2a$`, `$2b$` or `$2y$`. Bcrypt uses the first 72 bytes. Single-quote hashes in Compose env files. |
+| `AUTH_DISABLED` | `false`. Set to `true` only when a proxy protects the entire service. |
+| `AUTH_USERNAME`, `AUTH_PASSWORD` | `admin` and a required password when built-in login is enabled. Plain text or a bcrypt hash with prefix `$2a$`, `$2b$` or `$2y$`. Bcrypt uses the first 72 bytes. Single-quote hashes in Compose env files. |
 | `SECRET_KEY` | Optional high-entropy value. Keep it stable and back it up separately. |
 | `COOKIE_SECURE` | `false` for local HTTP. Set `true` behind HTTPS. |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1`. Comma-separated proxy IPs and CIDRs trusted for `X-Forwarded-For`. |
-| `FORWARDED_ALLOW_TOKEN` | Unset. Optional shared secret for proxies with changing IPs. |
+| `FORWARDED_ALLOW_TOKEN` | Unset. Shared proxy secret. When set with `AUTH_DISABLED=true`, Searcharr requires it on all requests except health probes. |
 | `TZ` | `Europe/Berlin` for quiet hours. Browser timestamps use local time. |
 | `LOG_LEVEL`, `MAX_LOG_ENTRIES` | `INFO` and 10,000 stored events. |
 | `HISTORY_RETENTION_DAYS` | 365 days. Zero disables age-based pruning. Open work and current previews are protected. |
 
-The server enforces a fixed eight-hour session. Remember me can restore it for
-30 days from login. Polling never renews either deadline. Sign out revokes all
-devices. Credentials are required at every start. Sign in to browse
+With built-in login, sessions last eight hours. Remember me can restore a session
+for 30 days from login. Polling never renews either deadline. Sign out revokes
+all devices. Browse
 [/api/docs](http://127.0.0.1:8000/api/docs) or download
 [/openapi.json](http://127.0.0.1:8000/openapi.json).
 
@@ -237,17 +240,29 @@ A subsequent missing or different secret prevents startup.
 
 ## Reverse proxies
 
-Preserve `Host` including the port, set `COOKIE_SECURE=true` for HTTPS and
-disable buffering for `/api/activity/stream`. Browser origin checks work
-without a proxy allowlist or `X-Forwarded-Proto`.
+If Authentik handles login, protect every route and set `AUTH_DISABLED=true`.
+Omit `AUTH_PASSWORD`. For Helm use `--set config.AUTH_DISABLED=true`. For
+Kustomize patch the `AUTH_DISABLED` environment variable to `"true"` in your
+overlay. Searcharr skips session cookies and ignores identity headers.
 
-By default, clients behind an untrusted proxy share its login rate limit.
-For per-client limits, have the proxy overwrite `X-Forwarded-For` with the
-client IP it observes. Either list the proxy in `FORWARDED_ALLOW_IPS` or set
-`FORWARDED_ALLOW_TOKEN` to a separate random secret (e.g. `openssl rand -hex 32`)
-and have the proxy overwrite `X-Forwarded-Token` with that value. Keep the
-token out of logs and browser requests and protect the proxy-to-app connection.
-The token only authenticates the immediate proxy. Users still sign in normally.
+To block direct access, set `FORWARDED_ALLOW_TOKEN` to a random secret
+(for example, `openssl rand -hex 32`). After authenticating the user, have the
+proxy **overwrite** `X-Forwarded-Token` with that secret on every request.
+Keep the token out of logs and browsers and protect the proxy-to-app connection.
+
+With built-in login disabled and a token configured, Searcharr returns 403
+for missing, incorrect or duplicate tokens, even from `FORWARDED_ALLOW_IPS`.
+Only `HEAD /login` and `GET` or `HEAD /api/health` skip the check.
+**If the token is unset or empty, anyone who can reach Searcharr has full access.**
+
+Preserve `Host` including the port and disable buffering for
+`/api/activity/stream`. Browser origin checks stay active in both modes.
+For built-in login over HTTPS, set `COOKIE_SECURE=true`.
+
+With built-in login enabled, the token only controls trust in `X-Forwarded-For`
+for login rate limiting. Users still sign in. For per-client limits, have the
+proxy overwrite `X-Forwarded-For` with the client IP it observes and either
+send the token or list the proxy in `FORWARDED_ALLOW_IPS`.
 
 ## Operate safely
 

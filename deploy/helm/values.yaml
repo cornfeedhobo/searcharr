@@ -6,6 +6,7 @@ image:
 imagePullSecrets: []
 existingSecret: searcharr
 config:
+  AUTH_DISABLED: false
   AUTH_USERNAME: admin
   COOKIE_SECURE: false
   TZ: Europe/Berlin

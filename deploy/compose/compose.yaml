@@ -17,8 +17,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://searcharr:${POSTGRES_PASSWORD:?use a URL-safe DB password}@db/searcharr?sslmode=disable
+      AUTH_DISABLED: ${AUTH_DISABLED:-false}
       AUTH_USERNAME: ${AUTH_USERNAME:-admin}
-      AUTH_PASSWORD: ${AUTH_PASSWORD:?set AUTH_PASSWORD}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-}
       SECRET_KEY: ${SECRET_KEY:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       TZ: ${TZ:-Europe/Berlin}

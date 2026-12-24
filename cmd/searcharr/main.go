@@ -73,7 +73,10 @@ func run() error {
 			}
 		}
 	}()
-	app := web.New(db, web.Config{User: c.User, Password: c.Password, Secure: c.Secure, Zone: c.Zone, Proxies: c.Proxies, ProxyToken: c.ProxyToken, Retention: c.Retention, Version: version})
+	if c.AuthDisabled && c.ProxyToken == "" {
+		slog.Warn("Searcharr authentication disabled. Anyone who can reach this service has full access.")
+	}
+	app := web.New(db, web.Config{AuthDisabled: c.AuthDisabled, User: c.User, Password: c.Password, Secure: c.Secure, Zone: c.Zone, Proxies: c.Proxies, ProxyToken: c.ProxyToken, Retention: c.Retention, Version: version})
 	defer app.Close()
 	server := http.Server{Addr: ":8000", Handler: app, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
 	slog.Info("Searcharr initialized", "version", version)

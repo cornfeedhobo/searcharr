@@ -65,11 +65,13 @@ spec:
                 secretKeyRef:
                   name: {{ required "existingSecret is required" .Values.existingSecret | quote }}
                   key: DATABASE_URL
+            {{- if ne (toString .Values.config.AUTH_DISABLED) "true" }}
             - name: AUTH_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ required "existingSecret is required" .Values.existingSecret | quote }}
                   key: AUTH_PASSWORD
+            {{- end }}
             - name: SECRET_KEY
               valueFrom:
                 secretKeyRef:

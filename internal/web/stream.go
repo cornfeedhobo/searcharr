@@ -13,7 +13,10 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 		fail(w, 422, "invalid debug")
 		return
 	}
-	info := r.Context().Value(sessionKey{}).(sessionInfo)
+	info, _ := r.Context().Value(sessionKey{}).(sessionInfo)
+	expired := func() bool {
+		return !s.AuthDisabled && (!s.Now().Before(info.expires) || s.version(r.Context()) != info.version)
+	}
 	events, unsubscribe := s.DB.Subscribe(debug)
 	defer unsubscribe()
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -42,7 +45,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 		case <-s.DB.Done():
 			return
 		case <-check.C:
-			if !s.Now().Before(info.expires) || s.version(r.Context()) != info.version {
+			if expired() {
 				return
 			}
 		case <-idle.C:
@@ -50,7 +53,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case ev := <-events:
-			if !s.Now().Before(info.expires) || s.version(r.Context()) != info.version || !send("data: "+store.Marshal(ev)) {
+			if expired() || !send("data: "+store.Marshal(ev)) {
 				return
 			}
 		}

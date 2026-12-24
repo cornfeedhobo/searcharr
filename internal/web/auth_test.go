@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bufio"
 	"github.com/cornfeedhobo/searcharr/internal/store"
 	"github.com/cornfeedhobo/searcharr/tests/testdb"
 	"net/http"
@@ -40,6 +41,96 @@ func TestClientIP(t *testing.T) {
 	}
 }
 
+func TestAuthDisabled(t *testing.T) {
+	d, err := store.Open(t.Context(), testdb.New(t), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	s := New(d, Config{AuthDisabled: true})
+	defer s.Close()
+	check := func(method, path, origin string, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest(method, path, nil)
+		r.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if w.Code != want || len(w.Result().Cookies()) != 0 {
+			t.Fatalf("%s %s got %d, want %d without cookies", method, path, w.Code, want)
+		}
+		return w
+	}
+	for _, path := range []string{"/", "/api/docs", "/openapi.json"} {
+		body := check("GET", path, "", 200).Body.String()
+		if strings.Contains(body, "/logout") || strings.Contains(body, "searcharr_session") || !strings.Contains(body, "Dashboard") {
+			t.Fatalf("unexpected content at %s", path)
+		}
+	}
+	check("HEAD", "/login", "", 200)
+	if check("GET", "/login", "", 302).Header().Get("Location") != "/" {
+		t.Fatal("login should redirect to dashboard")
+	}
+	check("POST", "/login", "", 405)
+	check("POST", "/logout", "", 404)
+	check("GET", "/api/instances", "", 200)
+	check("DELETE", "/api/activity", "https://other", 403)
+	check("DELETE", "/api/activity", "https://example.com", 200)
+
+	server := httptest.NewServer(s)
+	defer server.Close()
+	res, err := (&http.Client{Timeout: 5 * time.Second}).Get(server.URL + "/api/activity/stream")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if err := d.Log(t.Context(), 0, "system", "info", "", "stream test"); err != nil {
+		t.Fatal(err)
+	}
+	lines := bufio.NewScanner(res.Body)
+	for lines.Scan() {
+		if strings.HasPrefix(lines.Text(), "data: ") && strings.Contains(lines.Text(), "stream test") {
+			return
+		}
+	}
+	t.Fatal("no activity event", lines.Err())
+}
+
+func TestProxyTokenAccess(t *testing.T) {
+	d, err := store.Open(t.Context(), testdb.New(t), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	const token = "synthetic-proxy-secret"
+	cfg := Config{AuthDisabled: true, ProxyToken: token, Proxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}}
+	s := New(d, cfg)
+	defer s.Close()
+	check := func(method, path string, want int, tokens ...string) {
+		t.Helper()
+		r := httptest.NewRequest(method, path, nil)
+		r.RemoteAddr = "127.0.0.1:1234"
+		r.Header.Set("X-Forwarded-For", "127.0.0.1")
+		r.Header["X-Forwarded-Token"] = tokens
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if w.Code != want || len(w.Result().Cookies()) != 0 || strings.Contains(w.Body.String(), token) {
+			t.Fatalf("%s %s got %d, want %d without cookies or token disclosure", method, path, w.Code, want)
+		}
+	}
+	check("HEAD", "/login", 200)
+	check("GET", "/api/health", 200)
+	for _, path := range []string{"/", "/login", "/api/docs", "/openapi.json", "/static/app.css", "/api/activity/stream", "/api/instances"} {
+		check("GET", path, 403)
+	}
+	check("GET", "/", 403, "")
+	check("GET", "/", 403, "wrong")
+	check("GET", "/", 403, token, token)
+	check("GET", "/", 200, token)
+	check("GET", "/openapi.json", 200, token)
+	check("DELETE", "/api/activity", 403)
+	check("DELETE", "/api/activity", 200, token)
+}
+
 func TestSessions(t *testing.T) {
 	d, e := store.Open(t.Context(), testdb.New(t), "")
 	if e != nil {
@@ -48,8 +139,15 @@ func TestSessions(t *testing.T) {
 	defer d.Close()
 	start := time.Now().UTC().Truncate(time.Second)
 	now := start
-	s := New(d, Config{User: "admin", Password: "secret", Now: func() time.Time { return now }})
+	s := New(d, Config{User: "admin", Password: "secret", ProxyToken: "proxy-secret", Now: func() time.Time { return now }})
 	defer s.Close()
+	r := httptest.NewRequest("GET", "/api/instances", nil)
+	r.Header.Set("X-Forwarded-Token", s.ProxyToken)
+	denied := httptest.NewRecorder()
+	s.ServeHTTP(denied, r)
+	if denied.Code != 401 {
+		t.Fatal("proxy token bypassed built-in login")
+	}
 	req := func(method, path, password string, want int, cookies ...*http.Cookie) []*http.Cookie {
 		t.Helper()
 		v := url.Values{"username": {"admin"}, "password": {password}, "remember": {"true"}, "next": {"//other"}}

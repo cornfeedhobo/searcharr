@@ -7,10 +7,20 @@ import (
 )
 
 func TestConfig(t *testing.T) {
-	for _, k := range []string{"AUTH_USERNAME", "AUTH_PASSWORD", "SECRET_KEY", "TZ", "COOKIE_SECURE", "FORWARDED_ALLOW_IPS", "FORWARDED_ALLOW_TOKEN", "LOG_LEVEL", "MAX_LOG_ENTRIES", "HISTORY_RETENTION_DAYS"} {
+	for _, k := range []string{"AUTH_DISABLED", "AUTH_USERNAME", "AUTH_PASSWORD", "SECRET_KEY", "TZ", "COOKIE_SECURE", "FORWARDED_ALLOW_IPS", "FORWARDED_ALLOW_TOKEN", "LOG_LEVEL", "MAX_LOG_ENTRIES", "HISTORY_RETENTION_DAYS"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("DATABASE_URL", "postgres:///local")
+	t.Run("disabled login", func(t *testing.T) {
+		t.Setenv("AUTH_DISABLED", "true")
+		if c, err := config(); err != nil || !c.AuthDisabled {
+			t.Fatal("passwordless startup", err)
+		}
+		t.Setenv("AUTH_DISABLED", "false")
+		if _, err := config(); err == nil {
+			t.Fatal("accepted missing password")
+		}
+	})
 	for _, v := range []string{"", "$2a$bad", "$2b$bad", "$2y$bad", "$2a$04$" + strings.Repeat(".", 52) + "!"} {
 		t.Setenv("AUTH_PASSWORD", v)
 		if _, e := config(); e == nil || v != "" && strings.Contains(e.Error(), v) {
@@ -36,7 +46,7 @@ func TestConfig(t *testing.T) {
 	if c, err := config(); err != nil || c.ProxyToken != "proxy-secret" {
 		t.Fatal("proxy token", err)
 	}
-	for k, v := range map[string]string{"DATABASE_URL": "file.db", "TZ": "missing/zone", "MAX_LOG_ENTRIES": "-1", "FORWARDED_ALLOW_IPS": "*", "FORWARDED_ALLOW_TOKEN": "invalid,token", "COOKIE_SECURE": "maybe", "LOG_LEVEL": "invalid", "HISTORY_RETENTION_DAYS": "-1"} {
+	for k, v := range map[string]string{"AUTH_DISABLED": "maybe", "DATABASE_URL": "file.db", "TZ": "missing/zone", "MAX_LOG_ENTRIES": "-1", "FORWARDED_ALLOW_IPS": "*", "FORWARDED_ALLOW_TOKEN": "invalid,token", "COOKIE_SECURE": "maybe", "LOG_LEVEL": "invalid", "HISTORY_RETENTION_DAYS": "-1"} {
 		t.Run(k, func(t *testing.T) {
 			t.Setenv(k, v)
 			if _, e := config(); e == nil {

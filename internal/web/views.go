@@ -71,7 +71,7 @@ func (s *Server) views(w http.ResponseWriter, r *http.Request) {
 	name := strings.Split(path, "/")[1]
 	api := strings.HasPrefix(r.URL.Path, "/api/")
 	if name == "help" {
-		page(w, "help.html", nil)
+		s.page(w, "help.html", nil)
 		return
 	}
 	if name == "logs" {
@@ -148,5 +148,5 @@ func (s *Server) views(w http.ResponseWriter, r *http.Request) {
 	if f.Offset+f.Limit < n {
 		v["next"] = link(f.Offset + f.Limit)
 	}
-	page(w, map[string]string{"items": "history.html", "history": "history.html", "searched": "searched.html", "activity": "logs.html", "checked-search": "checked.html"}[name], v)
+	s.page(w, map[string]string{"items": "history.html", "history": "history.html", "searched": "searched.html", "activity": "logs.html", "checked-search": "checked.html"}[name], v)
 }

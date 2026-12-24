@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"github.com/cornfeedhobo/searcharr/internal/arr"
 	"github.com/cornfeedhobo/searcharr/internal/store"
-	"html/template"
 	"io"
 	"net/http"
 	"strconv"
@@ -24,11 +23,10 @@ var wasmETag = func() string {
 	}
 	return fmt.Sprintf(`"%x"`, sha256.Sum256(data))
 }()
-var templates = template.Must(template.New("").Funcs(template.FuncMap{"json": store.Marshal}).ParseFS(files, "templates/*"))
 
-func page(w http.ResponseWriter, name string, v any) {
+func (s *Server) page(w http.ResponseWriter, name string, v any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := templates.ExecuteTemplate(w, name, v); err != nil {
+	if err := s.templates.ExecuteTemplate(w, name, v); err != nil {
 		http.Error(w, "render failed", 500)
 	}
 }
@@ -37,11 +35,18 @@ func (s *Server) routes() {
 	s.checkedRoutes()
 	s.HandleFunc("POST /api/instances/{id}/trigger", s.trigger)
 	s.Handle("GET /static/", http.FileServerFS(files))
-	s.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
-		page(w, "login.html", arr.Object{"user": s.User, "next": local(r.URL.Query().Get("next"))})
-	})
-	s.HandleFunc("POST /login", s.login)
-	s.HandleFunc("POST /logout", s.logout)
+	if s.AuthDisabled {
+		// The local liveness probe uses HEAD /login without storage.
+		s.HandleFunc("HEAD /login", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
+		s.Handle("GET /login", http.RedirectHandler("/", http.StatusFound))
+	} else {
+		s.bad = map[string]attempts{}
+		s.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
+			s.page(w, "login.html", arr.Object{"user": s.User, "next": local(r.URL.Query().Get("next"))})
+		})
+		s.HandleFunc("POST /login", s.login)
+		s.HandleFunc("POST /logout", s.logout)
+	}
 	for _, p := range []string{"GET /{$}", "GET /instances", "GET /instances/{id}/card", "GET /instances/new", "GET /instances/{id}/edit", "POST /instances/new", "POST /instances/{id}/edit", "GET /api/instances", "POST /api/instances", "GET /api/instances/{id}", "PUT /api/instances/{id}", "DELETE /api/instances/{id}", "POST /api/instances/{id}/toggle", "POST /api/instances/{id}/toggle-skill", "GET /api/instances/{id}/status", "GET /api/instances/{id}/test"} {
 		s.HandleFunc(p, s.instances)
 	}
@@ -124,12 +129,12 @@ func (s *Server) instances(w http.ResponseWriter, r *http.Request) {
 			if api {
 				respond(w, 200, items)
 			} else {
-				page(w, "dashboard.html", items)
+				s.page(w, "dashboard.html", items)
 			}
 			return
 		}
 		if id == 0 {
-			page(w, "instances.html", store.Defaults())
+			s.page(w, "instances.html", store.Defaults())
 			return
 		}
 		i, e := s.DB.Instance(ctx, id)
@@ -160,9 +165,9 @@ func (s *Server) instances(w http.ResponseWriter, r *http.Request) {
 		case api:
 			respond(w, 200, v)
 		case strings.HasSuffix(path, "/card"):
-			page(w, "card.html", v)
+			s.page(w, "card.html", v)
 		default:
-			page(w, "instances.html", v)
+			s.page(w, "instances.html", v)
 		}
 		return
 	}

@@ -60,11 +60,14 @@ spec:
                 secretKeyRef:
                   name: searcharr
                   key: DATABASE_URL
+            - name: AUTH_DISABLED
+              value: "false"
             - name: AUTH_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: searcharr
                   key: AUTH_PASSWORD
+                  optional: true
             - name: SECRET_KEY
               valueFrom:
                 secretKeyRef:

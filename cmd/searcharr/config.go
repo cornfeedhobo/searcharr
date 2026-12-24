@@ -16,7 +16,7 @@ type settings struct {
 	User, Password, Secret, Level, DSN string
 	Zone                               *time.Location
 	MaxLogs, Retention                 int
-	Secure                             bool
+	AuthDisabled, Secure               bool
 	Proxies                            []netip.Prefix
 	ProxyToken                         string
 }
@@ -37,19 +37,24 @@ func config() (settings, error) {
 	if _, err := pgx.ParseConfig(c.DSN); err != nil {
 		return c, errors.New("invalid DATABASE_URL")
 	}
-	c.User = env("AUTH_USERNAME", "admin")
-	c.Password = os.Getenv("AUTH_PASSWORD")
 	c.Secret = os.Getenv("SECRET_KEY")
-	if c.Password == "" {
-		return c, errors.New("AUTH_PASSWORD is required")
+	var e error
+	if c.AuthDisabled, e = strconv.ParseBool(env("AUTH_DISABLED", "false")); e != nil {
+		return c, errors.New("invalid AUTH_DISABLED")
 	}
-	if strings.HasPrefix(c.Password, "$2") {
-		valid, _ := regexp.MatchString(`^\$2[aby]\$[0-9]{2}\$[a-zA-Z0-9./]{21}[.Oeu][a-zA-Z0-9./]{30}[.CGKOSWaeimquy26]$`, c.Password)
-		if _, err := bcrypt.Cost([]byte(c.Password)); !valid || err != nil {
-			return c, errors.New("invalid bcrypt credential")
+	if !c.AuthDisabled {
+		c.User = env("AUTH_USERNAME", "admin")
+		c.Password = os.Getenv("AUTH_PASSWORD")
+		if c.Password == "" {
+			return c, errors.New("AUTH_PASSWORD is required")
+		}
+		if strings.HasPrefix(c.Password, "$2") {
+			valid, _ := regexp.MatchString(`^\$2[aby]\$[0-9]{2}\$[a-zA-Z0-9./]{21}[.Oeu][a-zA-Z0-9./]{30}[.CGKOSWaeimquy26]$`, c.Password)
+			if _, err := bcrypt.Cost([]byte(c.Password)); !valid || err != nil {
+				return c, errors.New("invalid bcrypt credential")
+			}
 		}
 	}
-	var e error
 	c.Level = strings.ToUpper(env("LOG_LEVEL", "INFO"))
 	switch c.Level {
 	case "DEBUG", "INFO", "WARN", "ERROR":

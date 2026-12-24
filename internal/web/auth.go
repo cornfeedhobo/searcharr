@@ -34,14 +34,15 @@ func (s *Server) trustedProxy(ip netip.Addr) bool {
 	}
 	return false
 }
+func (s *Server) validProxyToken(r *http.Request) bool {
+	tokens := r.Header.Values("X-Forwarded-Token")
+	return s.ProxyToken != "" && len(tokens) == 1 && hmac.Equal([]byte(tokens[0]), []byte(s.ProxyToken))
+}
 func (s *Server) clientIP(r *http.Request) string {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	ip, _ := netip.ParseAddr(host)
-	if !s.trustedProxy(ip) {
-		tokens := r.Header.Values("X-Forwarded-Token")
-		if s.ProxyToken == "" || len(tokens) != 1 || !hmac.Equal([]byte(tokens[0]), []byte(s.ProxyToken)) {
-			return host
-		}
+	if !s.trustedProxy(ip) && !s.validProxyToken(r) {
+		return host
 	}
 	// The token authenticates only the immediate peer.
 	parts := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
@@ -106,7 +107,18 @@ type sessionKey struct{}
 
 func (s *Server) allow(w http.ResponseWriter, r *http.Request) bool {
 	path := r.URL.Path
-	if path == "/login" || path == "/api/health" || strings.HasPrefix(path, "/static/") {
+	if path == "/api/health" && (r.Method == http.MethodGet || r.Method == http.MethodHead) ||
+		path == "/login" && r.Method == http.MethodHead {
+		return true
+	}
+	if s.AuthDisabled {
+		if s.ProxyToken != "" && !s.validProxyToken(r) {
+			fail(w, http.StatusForbidden, "access denied")
+			return false
+		}
+		return true
+	}
+	if path == "/login" || strings.HasPrefix(path, "/static/") {
 		return true
 	}
 	ver := s.version(r.Context())

@@ -30,9 +30,15 @@ func TestRender(t *testing.T) {
 	for _, s := range []string{base, local, chart("searcharr")} {
 		contains(t, s, "kind: Deployment", "kind: Service", "Recreate", "readOnlyRootFilesystem: true", "allowPrivilegeEscalation: false", "RuntimeDefault", "runAsNonRoot: true", "65532", "ALL", "automountServiceAccountToken: false", "660", "900", "/api/health", "--healthcheck", "DATABASE_URL", "AUTH_PASSWORD", "SECRET_KEY", "optional: true", "8000")
 		contains(t, s, "key: FORWARDED_ALLOW_TOKEN")
+		contains(t, s, "name: AUTH_DISABLED", `value: "false"`)
 		if strings.Count(s, "kind: ") != 2 || strings.Contains(s, "kind: Secret") {
 			t.Fatal("unexpected resources")
 		}
+	}
+	disabled := chart("searcharr", "--set", "config.AUTH_DISABLED=true")
+	contains(t, disabled, "name: AUTH_DISABLED\n              value: \"true\"")
+	if strings.Contains(disabled, "AUTH_PASSWORD") {
+		t.Fatal("disabled login still requires a password")
 	}
 	for _, s := range []string{base, chart("searcharr")} {
 		contains(t, s, "ghcr.io/cornfeedhobo/searcharr:latest")

@@ -31,7 +31,7 @@
 {{- define "searcharr.validateEnv" -}}
 {{- $seen := dict "DATABASE_URL" true "AUTH_PASSWORD" true "SECRET_KEY" true "FORWARDED_ALLOW_TOKEN" true -}}
 {{- range $name, $value := .Values.config -}}
-  {{- if not (has $name (list "AUTH_USERNAME" "COOKIE_SECURE" "TZ" "FORWARDED_ALLOW_IPS" "LOG_LEVEL" "MAX_LOG_ENTRIES" "HISTORY_RETENTION_DAYS")) -}}
+  {{- if not (has $name (list "AUTH_DISABLED" "AUTH_USERNAME" "COOKIE_SECURE" "TZ" "FORWARDED_ALLOW_IPS" "LOG_LEVEL" "MAX_LOG_ENTRIES" "HISTORY_RETENTION_DAYS")) -}}
     {{- fail (printf "unsupported config key %s" $name) -}}
   {{- end -}}
   {{- $_ := set $seen $name true -}}

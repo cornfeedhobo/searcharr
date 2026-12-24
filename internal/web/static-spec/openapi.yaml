@@ -3,7 +3,7 @@
   "info": {
     "title": "Searcharr",
     "version": "1.0.0",
-    "description": "Use same-origin requests for writes. Management responses use no-store. The browser binary supports ETag revalidation. Authentication uses cookies. Do not retry uncertain writes automatically."
+    "description": "Use same-origin requests for writes. Management responses use no-store. The browser binary supports ETag revalidation. Built-in authentication uses cookies when enabled. Do not retry uncertain writes automatically."
   },
   "security": [
     {
